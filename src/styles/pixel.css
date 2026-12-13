@@ -50,8 +50,7 @@ img { image-rendering: pixelated; max-width: 100%; }
   gap: 12px 24px;
   padding: 16px 32px;
   background:
-    url('/nav-wedge.png') right top / 500px 100% no-repeat,
-    url('/nav-rainbow.png') repeat-x left top / auto 100%,
+    url('/nav-rainbow-step.png') left top / 480px 100% no-repeat,
     var(--navy);
   image-rendering: pixelated;
   border-bottom: 4px solid var(--blue);
@@ -254,8 +253,8 @@ label.f > span { display: block; color: var(--muted); font-size: 18px; margin-bo
 .msg.ok { border-color: var(--green); }
 
 /* ---- responsive (the mockup lacked this entirely) ---- */
-@media (max-width: 720px) {
-  body { font-size: 20px; }
+/* ---- nav stacks to a logo band over the links row ---- */
+@media (max-width: 900px) {
   .nav { flex-direction: column; align-items: stretch; padding: 0; gap: 0; background: var(--navy); }
   .logo {
     font-size: 14px;
@@ -267,6 +266,10 @@ label.f > span { display: block; color: var(--muted); font-size: 18px; margin-bo
   }
   .logo img { height: 48px; }
   .nav .r { padding: 10px 12px; justify-content: center; }
+}
+
+@media (max-width: 720px) {
+  body { font-size: 20px; }
   .nav .r { gap: 4px 12px; }
   .wrap { padding: 16px; }
   .hero-art { display: none; }
