@@ -33,6 +33,62 @@ export async function pollJob(jobId: number, btn: HTMLButtonElement): Promise<vo
   }
 }
 
+/**
+ * Grip-drag reordering for rows marked with a .grip handle and data-rid.
+ * On drop, posts the new id order to the endpoint.
+ */
+export function dragReorder(opts: {
+  endpoint: string;
+  payload?: (ids: number[]) => Record<string, unknown>;
+  after?: (ids: number[]) => void;
+}): void {
+  let dragRow: HTMLElement | null = null;
+  const rows = () => [...document.querySelectorAll<HTMLElement>('.tr[data-rid]')];
+
+  document.addEventListener('dragstart', (e) => {
+    const t = e.target as HTMLElement;
+    if (!t.closest?.('.grip')) return;
+    dragRow = t.closest<HTMLElement>('.tr[data-rid]');
+    dragRow?.classList.add('dragging');
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+  });
+
+  document.addEventListener('dragover', (e) => {
+    if (!dragRow) return;
+    const row = (e.target as HTMLElement).closest?.('.tr[data-rid]') as HTMLElement | null;
+    if (!row || row === dragRow) return;
+    e.preventDefault();
+    for (const r of rows()) r.classList.remove('drop-before', 'drop-after');
+    const rect = row.getBoundingClientRect();
+    row.classList.add(e.clientY < rect.top + rect.height / 2 ? 'drop-before' : 'drop-after');
+  });
+
+  document.addEventListener('drop', async (e) => {
+    if (!dragRow) return;
+    const row = (e.target as HTMLElement).closest?.('.tr[data-rid]') as HTMLElement | null;
+    if (!row || row === dragRow) return;
+    e.preventDefault();
+    const rect = row.getBoundingClientRect();
+    if (e.clientY < rect.top + rect.height / 2) row.before(dragRow);
+    else row.after(dragRow);
+    for (const r of rows()) r.classList.remove('drop-before', 'drop-after');
+    const ids = rows().map((r) => Number(r.dataset.rid));
+    const res = await fetch(opts.endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(opts.payload ? opts.payload(ids) : { ids }),
+    });
+    if (res.ok) opts.after?.(ids);
+    else alert(`Reorder failed: ${((await res.json()) as any).error}`);
+  });
+
+  document.addEventListener('dragend', () => {
+    dragRow?.classList.remove('dragging');
+    dragRow = null;
+    for (const r of rows()) r.classList.remove('drop-before', 'drop-after');
+  });
+}
+
 /** Pick a FLAC -> presign -> PUT -> dispatch transcode -> poll job status. */
 export function uploadFlac(btn: HTMLButtonElement, input: HTMLInputElement, trackId: number): void {
   input.onchange = async () => {

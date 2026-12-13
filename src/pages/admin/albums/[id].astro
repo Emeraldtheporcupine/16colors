@@ -51,7 +51,8 @@ const { results: tracks } = await env.DB
   <section class="card">
     <h2 class="h" style="font-size:14px;color:var(--cyan);margin-bottom:16px">Tracks</h2>
     {tracks.map((t) => (
-      <div class="tr" style="flex-wrap:wrap;gap:12px">
+      <div class="tr" data-rid={t.id} style="flex-wrap:wrap;gap:12px">
+        <span class="grip" draggable="true" title="Drag to reorder">⇅</span>
         <form class="trk-form" data-track={t.id} style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;flex:1;min-width:280px">
           <label class="f" style="margin:0"><span>#</span><input name="track_no" class="in" style="width:64px" type="number" min="1" value={t.track_no} required></label>
           <label class="f" style="margin:0;flex:1;min-width:140px"><span>Title</span><input name="title" class="in" value={t.title} required></label>
@@ -80,7 +81,17 @@ const { results: tracks } = await env.DB
 </div>
 
 <script>
-  import { uploadCover, uploadFlac } from '../../../lib/admin-client';
+  import { dragReorder, uploadCover, uploadFlac } from '../../../lib/admin-client';
+
+  dragReorder({
+    endpoint: '/api/admin/tracks/reorder',
+    payload: (ids) => ({ album_id: albumId, ids }),
+    after: (ids) => {
+      document.querySelectorAll<HTMLElement>('.trk-form').forEach((f, i) => {
+        (f.querySelector('[name=track_no]') as HTMLInputElement).value = String(i + 1);
+      });
+    },
+  });
 
   const albumId = Number(document.getElementById('album-edit')!.dataset.albumId);
   const albumMsg = document.getElementById('album-msg')!;

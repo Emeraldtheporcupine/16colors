@@ -219,6 +219,11 @@ main { flex: 1; width: 100%; }
   border-bottom: 4px solid var(--ink);
 }
 .tr .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.grip { cursor: grab; color: var(--muted); font-size: 24px; flex: none; user-select: none; }
+.grip:active { cursor: grabbing; }
+.tr.dragging { opacity: .4; }
+.tr.drop-before { box-shadow: 0 -4px 0 var(--cyan); }
+.tr.drop-after { box-shadow: 0 4px 0 var(--cyan); }
 
 /* ---- forms ---- */
 .in {

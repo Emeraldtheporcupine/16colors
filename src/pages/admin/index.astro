@@ -26,7 +26,8 @@ const { results: jobs } = await env.DB
   <section class="card" style="margin-bottom:32px">
     <h2 class="h" style="font-size:14px;color:var(--cyan);margin-bottom:16px">Systems</h2>
     {systems.map((s) => (
-      <div class="tr">
+      <div class="tr" data-rid={s.id}>
+        <span class="grip" draggable="true" title="Drag to reorder">⇅</span>
         <div class="n">
           {s.name}
           <div class="mut">/system/{s.slug}{s.cover_key ? ' · cover set' : ''}{s.is_archived ? ' · archived' : ''}</div>
@@ -86,6 +87,9 @@ const { results: jobs } = await env.DB
 </div>
 
 <script>
+  import { dragReorder } from '../../lib/admin-client';
+  dragReorder({ endpoint: '/api/admin/systems/reorder' });
+
   // --- new system ---
   document.getElementById('sys-new')!.addEventListener('submit', async (e) => {
     e.preventDefault();
