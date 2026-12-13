@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS tracks (
   error TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_tracks_album_no ON tracks(album_id, track_no);
 
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
