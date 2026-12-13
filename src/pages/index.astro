@@ -14,7 +14,7 @@ const latest = await latestTracks(env.DB, 5);
     <h1 class="h" style="font-size:32px;color:var(--cyan)">Insert Coin. Download Music.</h1>
     <p style="font-size:26px;max-width:560px">Game music for every system. Pick a console, pick a game, buy the tracks you love.</p>
   </div>
-  <img src="/cart.png" alt="Pixel-art game cartridge" width="240" height="336" style="flex:none;max-width:40vw;height:auto;image-rendering:pixelated">
+  <img class="hero-art" src="/cart.png" alt="Pixel-art game cartridge" width="240" height="336" style="flex:none;max-width:40vw;height:auto;image-rendering:pixelated">
 </section>
 <section class="wrap" style="padding-top:8px">
   <h2 class="h" style="font-size:20px;color:var(--yellow);margin-bottom:16px">New releases</h2>
@@ -29,6 +29,7 @@ const latest = await latestTracks(env.DB, 5);
         <Cover label={s.name} coverKey={s.cover_key} coverClass={s.cover_class} />
         <div class="h" style="font-size:14px">{s.name}</div>
         <div class="mut">{s.tagline}</div>
+        <div class="mut">{s.album_count ?? 0} albums</div>
       </a>
     ))}
   </div>

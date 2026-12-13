@@ -2,7 +2,11 @@ import type { Album, System, Track } from './types';
 
 export async function listSystems(db: D1Database, includeArchived = false): Promise<System[]> {
   const { results } = await db
-    .prepare(`SELECT * FROM systems ${includeArchived ? '' : 'WHERE is_archived = 0'} ORDER BY sort_order`)
+    .prepare(
+      `SELECT systems.*,
+              (SELECT COUNT(*) FROM albums a WHERE a.system_id = systems.id AND a.is_published = 1) AS album_count
+       FROM systems ${includeArchived ? '' : 'WHERE is_archived = 0'} ORDER BY sort_order`
+    )
     .all<System>();
   return results;
 }

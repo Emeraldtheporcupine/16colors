@@ -7,6 +7,7 @@ export interface System {
   cover_class: string;
   is_archived: number;
   sort_order: number;
+  album_count?: number;
 }
 
 export interface Album {

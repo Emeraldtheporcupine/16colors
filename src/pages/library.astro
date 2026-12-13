@@ -18,7 +18,8 @@ for (const it of items) {
 <Base title="Library — 16 Colors">
 <div class="wrap">
   <p class="mut">Signed in as {user.email} · <a class="l" href="#" id="signout">sign out</a></p>
-  <h1 class="h" style="font-size:28px;color:var(--yellow);margin:12px 0 24px">Your library</h1>
+  <h1 class="h" style="font-size:28px;color:var(--yellow);margin:12px 0 8px">Your library</h1>
+  <p class="mut" style="font-size:18px;margin:0 0 24px">Purchases include a <a class="l" href="/license">commercial-use license</a> — credit "Eli Weed" appreciated.</p>
   {items.length === 0 && <p class="mut">No purchases yet. <a class="l" href="/#systems">Browse systems</a> to find your soundtrack.</p>}
   {[...groups.entries()].map(([album, tracks]) => (
     <section style="margin-bottom:24px">

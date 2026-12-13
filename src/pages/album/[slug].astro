@@ -30,8 +30,8 @@ const ownsAlbum = tracks.length > 0 && tracks.every((t) => ownership.has(t.id));
       {ownsAlbum
         ? <p class="price">You own this album — downloads are in your <a class="l" href="/library">Library</a>.</p>
         : <>
-            <a class="btn" href="#" data-cart-add={`album:${album.id}`}>Buy album {cents(album.price_cents)}</a>
-            <button class="btn y" data-cart-add={`album:${album.id}`}>Add to cart</button>
+            <button class="btn y" data-cart-add={`album:${album.id}`}>Add to cart {cents(album.price_cents)}</button>
+            <p class="mut" style="font-size:18px;margin-top:16px">Includes a <a class="l" href="/license">license for commercial use</a>.</p>
           </>}
     </div>
   </div>
