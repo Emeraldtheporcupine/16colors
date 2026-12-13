@@ -1,0 +1,43 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cover from '../../components/Cover.astro';
+import TrackRow from '../../components/TrackRow.astro';
+import { getAlbum, listTracks, ownsTrack } from '../../lib/catalog';
+import { cents } from '../../lib/types';
+
+const env = Astro.locals.runtime.env;
+const album = await getAlbum(env.DB, Astro.params.slug!);
+if (!album || !album.is_published) return Astro.redirect('/404');
+
+const tracks = await listTracks(env.DB, album.id);
+const user = Astro.locals.user;
+const ownership = user
+  ? new Set((await Promise.all(tracks.map((t) => ownsTrack(env.DB, user.id, t.id)))).map((o, i) => (o ? tracks[i].id : -1)))
+  : new Set<number>();
+const ownsAlbum = tracks.length > 0 && tracks.every((t) => ownership.has(t.id));
+---
+<Base title={`${album.title} — 16 Colors`}>
+<div class="wrap">
+  <p class="mut"><a class="l" href="/">Home</a> / <a class="l" href={`/system/${album.system_slug}`}>{album.system_name}</a> / {album.title}</p>
+
+  <div style="display:flex;flex-wrap:wrap;gap:32px;margin-bottom:32px">
+    <Cover label={album.title.toUpperCase()} coverKey={album.cover_key} coverClass={album.cover_class} style="width:280px;max-width:100%;margin:0" />
+    <div style="flex:1 1 320px">
+      <h1 class="h" style="font-size:28px;color:var(--yellow)">{album.title}</h1>
+      <p class="mut">{album.system_name} · {tracks.length} tracks</p>
+      <p style="font-size:26px">{album.description}</p>
+      <p><span class="chip">FLAC</span> <span class="chip">MP3</span></p>
+      {ownsAlbum
+        ? <p class="price">You own this album — downloads are in your <a class="l" href="/library">Library</a>.</p>
+        : <>
+            <a class="btn" href="#" data-cart-add={`album:${album.id}`}>Buy album {cents(album.price_cents)}</a>
+            <button class="btn y" data-cart-add={`album:${album.id}`}>Add to cart</button>
+          </>}
+    </div>
+  </div>
+
+  <h2 class="h" style="font-size:16px;color:var(--cyan);margin-bottom:12px">Tracks</h2>
+  {tracks.map((t) => <TrackRow track={t} owned={ownership.has(t.id)} />)}
+  {tracks.length === 0 && <p class="mut">Tracks coming soon.</p>}
+</div>
+</Base>

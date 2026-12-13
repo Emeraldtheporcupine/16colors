@@ -1,0 +1,83 @@
+name: transcode
+
+# Triggered by repository_dispatch from the site Worker when an admin
+# uploads a FLAC. Downloads it from R2, produces a 15s middle preview
+# (96kbps mp3) + full 320k mp3, moves the master into flac/, uploads
+# all artifacts back to R2, then calls the site back with the result.
+#
+# Repo secrets required:
+#   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+# Payload (client_payload): job_id, track_id, r2_key, callback_url, job_token
+
+on:
+  repository_dispatch:
+    types: [transcode]
+
+permissions:
+  contents: none
+
+env:
+  AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  AWS_DEFAULT_REGION: auto
+  R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+  BUCKET: sixteen-colors
+  TRACK_ID: ${{ github.event.client_payload.track_id }}
+  JOB_ID: ${{ github.event.client_payload.job_id }}
+  R2_KEY: ${{ github.event.client_payload.r2_key }}
+  CALLBACK: ${{ github.event.client_payload.callback_url }}
+  JOB_TOKEN: ${{ github.event.client_payload.job_token }}
+
+jobs:
+  transcode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download FLAC from R2
+        run: |
+          aws s3 cp "s3://$BUCKET/$R2_KEY" "/tmp/in.flac" --endpoint-url "$R2_ENDPOINT"
+          ls -la /tmp/in.flac
+
+      - name: Transcode (preview + full mp3)
+        id: ff
+        run: |
+          set -e
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/in.flac)
+          echo "duration=$DUR" >> "$GITHUB_OUTPUT"
+          # middle 15s window (whole track if < 16s)
+          LEN=$(awk -v d="$DUR" 'BEGIN{ l=15; if (d < 16) l=d; printf "%.3f", l }')
+          START=$(awk -v d="$DUR" -v l="$LEN" 'BEGIN{ s=(d-l)/2; if (s<0) s=0; printf "%.3f", s }')
+          FADE_OUT=$(awk -v l="$LEN" 'BEGIN{ printf "%.3f", l-0.5 }')
+          ffmpeg -hide_banner -loglevel error -y \
+            -ss "$START" -t "$LEN" -i /tmp/in.flac \
+            -af "afade=t=in:st=0:d=0.5,afade=t=out:st=$FADE_OUT:d=0.5" \
+            -b:a 96k "/tmp/preview_${TRACK_ID}.mp3"
+          ffmpeg -hide_banner -loglevel error -y \
+            -i /tmp/in.flac -b:a 320k "/tmp/full_${TRACK_ID}.mp3"
+
+      - name: Upload artifacts to R2
+        run: |
+          aws s3 cp "/tmp/preview_${TRACK_ID}.mp3" "s3://$BUCKET/previews/${TRACK_ID}.mp3" --endpoint-url "$R2_ENDPOINT" --content-type audio/mpeg
+          aws s3 cp "/tmp/full_${TRACK_ID}.mp3"    "s3://$BUCKET/mp3/${TRACK_ID}.mp3"      --endpoint-url "$R2_ENDPOINT" --content-type audio/mpeg
+          aws s3 cp "/tmp/in.flac"                 "s3://$BUCKET/flac/${TRACK_ID}.flac"    --endpoint-url "$R2_ENDPOINT" --content-type audio/flac
+          aws s3 rm "s3://$BUCKET/$R2_KEY" --endpoint-url "$R2_ENDPOINT" || true
+
+      - name: Callback — success
+        if: success()
+        env:
+          DUR: ${{ steps.ff.outputs.duration }}
+        run: |
+          curl -fsS -X POST "$CALLBACK" -H 'content-type: application/json' -d "{
+            \"job_id\": $JOB_ID, \"track_id\": $TRACK_ID,
+            \"job_token\": \"$JOB_TOKEN\", \"status\": \"done\",
+            \"duration_s\": $DUR
+          }"
+
+      - name: Callback — failure
+        if: failure()
+        run: |
+          curl -fsS -X POST "$CALLBACK" -H 'content-type: application/json' -d "{
+            \"job_id\": $JOB_ID, \"track_id\": $TRACK_ID,
+            \"job_token\": \"$JOB_TOKEN\", \"status\": \"failed\",
+            \"error\": \"transcode step failed — see workflow logs\"
+          }" || true

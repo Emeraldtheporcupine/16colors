@@ -1,0 +1,48 @@
+---
+import '../styles/pixel.css';
+import PreviewBar from '../components/PreviewBar.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const { title = '16 Colors', description = 'Game music for every system. Pick a console, pick a game, buy the tracks you love.' } = Astro.props;
+const user = Astro.locals.user;
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content={description}>
+<link rel="icon" href="/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+<header class="nav">
+  <a class="logo" href="/">16 COLORS</a>
+  <nav class="r" aria-label="Main">
+    <a class="l" href="/#systems">Systems</a>
+    <a class="l" href="/new">New</a>
+    <a class="l" href="/library">Library</a>
+    {user
+      ? <a class="l" href="/library" title={user.email}>{user.name?.split(' ')[0] || 'Account'}</a>
+      : <a class="l" href="/login">Sign in</a>}
+    <a class="btn y" href="/cart" id="cart-btn">Cart (<span id="cart-count">0</span>)</a>
+  </nav>
+</header>
+<main>
+<slot />
+</main>
+<PreviewBar />
+<footer class="cr">&copy; 16 Colors. All music available as FLAC + MP3.</footer>
+<script>
+  import '../lib/cart.ts';
+  import '../lib/player.ts';
+</script>
+</body>
+</html>

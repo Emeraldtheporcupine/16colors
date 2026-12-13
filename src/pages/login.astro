@@ -1,0 +1,36 @@
+---
+import Base from '../layouts/Base.astro';
+const next = Astro.url.searchParams.get('next') || '/library';
+const user = Astro.locals.user;
+if (user) return Astro.redirect(next);
+const clientId = Astro.locals.runtime.env.GOOGLE_CLIENT_ID;
+---
+<Base title="Sign in — 16 Colors">
+<div class="wrap" style="max-width:560px;padding-top:64px">
+  <h1 class="h" style="font-size:24px;color:var(--cyan);margin-bottom:16px">Sign in</h1>
+  <p class="mut" style="margin-bottom:24px">Sign in with Google to buy music and reach your library. Purchases stay attached to your account.</p>
+  <div id="g_id_onload"
+       data-client_id={clientId}
+       data-callback="onGoogle"
+       data-ux_mode="popup"
+       data-auto_prompt="false"></div>
+  <div class="g_id_signin" data-type="standard" data-theme="filled_black" data-size="large" data-text="signin_with" data-shape="rectangular"></div>
+  <p class="mut" id="err" style="color:var(--red);margin-top:16px"></p>
+</div>
+<script define:vars={{ next }}>
+  window.onGoogle = async (resp) => {
+    const err = document.getElementById('err');
+    try {
+      const res = await fetch('/api/auth/google', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ credential: resp.credential }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error || 'sign-in failed');
+      window.location.href = next;
+    } catch (e) {
+      err.textContent = (e).message;
+    }
+  };
+</script>
+</Base>

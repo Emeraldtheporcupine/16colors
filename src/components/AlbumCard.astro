@@ -1,0 +1,14 @@
+---
+import Cover from './Cover.astro';
+import { cents } from '../lib/types';
+import type { Album } from '../lib/types';
+
+interface Props { album: Album; }
+const { album } = Astro.props;
+---
+<a class="card" href={`/album/${album.slug}`}>
+  <Cover label={album.title.toUpperCase()} coverKey={album.cover_key} coverClass={album.cover_class} />
+  <div class="h" style="font-size:14px">{album.title.toUpperCase()}</div>
+  <div class="mut">{album.track_count ?? 0} tracks</div>
+  <div class="price" style="margin-top:8px">{cents(album.price_cents)} album</div>
+</a>

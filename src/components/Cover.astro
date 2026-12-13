@@ -1,0 +1,12 @@
+---
+interface Props {
+  label: string;
+  coverKey?: string | null;
+  coverClass?: string;
+  style?: string;
+}
+const { label, coverKey, coverClass = 'c1', style = '' } = Astro.props;
+---
+{coverKey
+  ? <div class="cov" style={`background-image:url(/api/cover?key=${encodeURIComponent(coverKey)});${style}`}><span>{label}</span></div>
+  : <div class={`cov ${coverClass}`} style={style}><span>{label}</span></div>}

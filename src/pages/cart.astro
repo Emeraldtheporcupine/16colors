@@ -1,0 +1,93 @@
+---
+import Base from '../layouts/Base.astro';
+const user = Astro.locals.user;
+---
+<Base title="Cart — 16 Colors">
+<div class="wrap" style="max-width:760px">
+  <h1 class="h" style="font-size:28px;color:var(--yellow);margin-bottom:24px">Cart</h1>
+  <div id="cart-list"><p class="mut">Loading cart…</p></div>
+  <div id="cart-empty" style="display:none">
+    <p class="mut">Your cart is empty.</p>
+    <a class="btn" href="/#systems">Browse systems</a>
+  </div>
+  <div id="cart-actions" style="display:none;margin-top:24px">
+    <p style="font-size:26px">Total: <span class="price" id="cart-total">$0.00</span></p>
+    {user
+      ? <button class="btn" id="checkout-btn">Checkout</button>
+      : <a class="btn" href="/login?next=/cart">Sign in to checkout</a>}
+    <button class="btn r" id="clear-btn">Clear</button>
+  </div>
+</div>
+<script>
+  import { getCart, setCart, removeFromCart } from '../lib/cart';
+  import { cents } from '../lib/types';
+
+  const list = document.getElementById('cart-list')!;
+  const empty = document.getElementById('cart-empty')!;
+  const actions = document.getElementById('cart-actions')!;
+  const totalEl = document.getElementById('cart-total')!;
+
+  async function render() {
+    const items = getCart();
+    if (!items.length) {
+      list.innerHTML = '';
+      empty.style.display = '';
+      actions.style.display = 'none';
+      return;
+    }
+    // resolve titles/prices from the API
+    const res = await fetch('/api/cart/resolve', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ items }),
+    });
+    const { items: resolved, total_cents } = (await res.json()) as any;
+    empty.style.display = 'none';
+    actions.style.display = '';
+    totalEl.textContent = cents(total_cents);
+    list.innerHTML = resolved
+      .map((it: any) => `
+        <div class="tr">
+          <div class="n">${it.name}<div class="mut">${it.type === 'album' ? 'Full album' : 'Track'}${it.album_title ? ' · ' + it.album_title : ''}</div></div>
+          <span class="price">${cents(it.price_cents)}</span>
+          <button class="btn sm r" data-remove="${it.type}:${it.id}">X</button>
+        </div>`)
+      .join('');
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-remove]');
+    if (!btn) return;
+    const [type, id] = btn.dataset.remove!.split(':');
+    removeFromCart(type, Number(id));
+    render();
+  });
+
+  document.getElementById('clear-btn')?.addEventListener('click', () => {
+    setCart([]);
+    render();
+  });
+
+  document.getElementById('checkout-btn')?.addEventListener('click', async () => {
+    const btn = document.getElementById('checkout-btn') as HTMLButtonElement;
+    btn.disabled = true;
+    btn.textContent = '...';
+    try {
+      const res = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ items: getCart() }),
+      });
+      const data = (await res.json()) as any;
+      if (!res.ok) throw new Error(data.error || 'checkout failed');
+      window.location.href = data.url;
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = 'Checkout';
+      alert((err as Error).message);
+    }
+  });
+
+  render();
+</script>
+</Base>

@@ -1,0 +1,102 @@
+import type { Album, System, Track } from './types';
+
+export async function listSystems(db: D1Database): Promise<System[]> {
+  const { results } = await db
+    .prepare('SELECT * FROM systems ORDER BY sort_order')
+    .all<System>();
+  return results;
+}
+
+export async function getSystem(db: D1Database, slug: string): Promise<System | null> {
+  return db.prepare('SELECT * FROM systems WHERE slug = ?').bind(slug).first<System>();
+}
+
+export async function listAlbums(db: D1Database, systemSlug?: string): Promise<Album[]> {
+  const sql = `
+    SELECT a.*, s.slug AS system_slug, s.name AS system_name,
+           (SELECT COUNT(*) FROM tracks t WHERE t.album_id = a.id AND t.status = 'ready') AS track_count
+    FROM albums a JOIN systems s ON s.id = a.system_id
+    WHERE a.is_published = 1 ${systemSlug ? 'AND s.slug = ?' : ''}
+    ORDER BY a.created_at DESC`;
+  const stmt = db.prepare(sql);
+  const { results } = await (systemSlug ? stmt.bind(systemSlug) : stmt).all<Album>();
+  return results;
+}
+
+export async function getAlbum(db: D1Database, slug: string): Promise<Album | null> {
+  return db
+    .prepare(
+      `SELECT a.*, s.slug AS system_slug, s.name AS system_name
+       FROM albums a JOIN systems s ON s.id = a.system_id WHERE a.slug = ?`
+    )
+    .bind(slug)
+    .first<Album>();
+}
+
+export async function listTracks(db: D1Database, albumId: number, readyOnly = true): Promise<Track[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM tracks WHERE album_id = ? ${readyOnly ? "AND status = 'ready'" : ''} ORDER BY track_no`
+    )
+    .bind(albumId)
+    .all<Track>();
+  return results;
+}
+
+/** Does this user own the track (directly, or via its album)? */
+export async function ownsTrack(db: D1Database, userId: number, trackId: number): Promise<boolean> {
+  const row = await db
+    .prepare(
+      `SELECT 1 FROM entitlements e
+       LEFT JOIN tracks t ON t.id = e.track_id
+       WHERE e.user_id = ? AND (e.track_id = ? OR e.album_id = (SELECT album_id FROM tracks WHERE id = ?))
+       LIMIT 1`
+    )
+    .bind(userId, trackId, trackId)
+    .first();
+  return row !== null;
+}
+
+export interface LibraryRow {
+  album_id: number | null;
+  track_id: number | null;
+  title: string;
+  album_title: string | null;
+  album_slug: string | null;
+  system_name: string | null;
+  created_at: string;
+}
+
+/** Everything a user owns, shaped for the library page. */
+export async function library(db: D1Database, userId: number): Promise<LibraryRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT e.album_id, e.track_id, e.created_at,
+              t.title, a2.title AS album_title, a2.slug AS album_slug, s.name AS system_name
+       FROM entitlements e
+       LEFT JOIN tracks t ON t.id = e.track_id
+       LEFT JOIN albums a ON a.id = e.album_id
+       LEFT JOIN albums a2 ON a2.id = COALESCE(t.album_id, e.album_id)
+       LEFT JOIN systems s ON s.id = a2.system_id
+       WHERE e.user_id = ?
+       ORDER BY e.created_at DESC`
+    )
+    .bind(userId)
+    .all<LibraryRow>();
+  // Album-level entitlements expand to their tracks
+  const expanded: LibraryRow[] = [];
+  for (const r of results) {
+    if (r.album_id && !r.track_id) {
+      const { results: tracks } = await db
+        .prepare('SELECT id AS track_id, title FROM tracks WHERE album_id = ? AND status = ? ORDER BY track_no')
+        .bind(r.album_id, 'ready')
+        .all<{ track_id: number; title: string }>();
+      for (const t of tracks) {
+        expanded.push({ ...r, track_id: t.track_id, title: t.title });
+      }
+    } else {
+      expanded.push(r);
+    }
+  }
+  return expanded;
+}

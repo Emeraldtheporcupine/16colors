@@ -1,0 +1,29 @@
+{
+  "name": "sixteen-colors",
+  "main": "dist/_worker.js/index.js",
+  "compatibility_date": "2025-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sixteen-colors",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "sixteen-colors"
+    }
+  ],
+  "vars": {
+    "SITE_URL": "http://localhost:4321",
+    "GOOGLE_CLIENT_ID": "",
+    "GH_REPO": "Emeraldtheporcupine/16colors",
+    "R2_ACCOUNT_ID": ""
+  }
+}

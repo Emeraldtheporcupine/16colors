@@ -1,0 +1,54 @@
+---
+import Base from '../../layouts/Base.astro';
+import AlbumCard from '../../components/AlbumCard.astro';
+import { getSystem, listAlbums } from '../../lib/catalog';
+
+const env = Astro.locals.runtime.env;
+const system = await getSystem(env.DB, Astro.params.slug!);
+if (!system) return Astro.redirect('/404');
+
+const albums = await listAlbums(env.DB, system.slug);
+---
+<Base title={`${system.name} — 16 Colors`}>
+<div class="wrap">
+  <p class="mut"><a class="l" href="/">Home</a> / {system.name}</p>
+  <h1 class="h" style="font-size:32px;color:var(--orange)">{system.name}</h1>
+  <p style="font-size:26px">Albums grouped by game or theme. Preview any track before you buy.</p>
+
+  <div style="display:flex;flex-wrap:wrap;gap:12px;margin:24px 0">
+    <label for="q" class="mut" style="align-self:center">Search</label>
+    <input id="q" class="in" style="width:auto;flex:1;min-width:140px;max-width:320px" placeholder="Game or theme">
+    <label for="o" class="mut" style="align-self:center">Sort</label>
+    <select id="o" class="in" style="width:auto">
+      <option value="new">Newest</option>
+      <option value="az">A to Z</option>
+      <option value="price">Price</option>
+    </select>
+  </div>
+
+  <div class="grid" id="album-grid">
+    {albums.map((a) => <div class="album-cell" data-title={a.title.toLowerCase()} data-price={a.price_cents} data-created={a.created_at}><AlbumCard album={a} /></div>)}
+  </div>
+  {albums.length === 0 && <p class="mut">Nothing here yet — check back soon.</p>}
+</div>
+<script>
+  const q = document.getElementById('q') as HTMLInputElement;
+  const o = document.getElementById('o') as unknown as HTMLSelectElement;
+  const grid = document.getElementById('album-grid')!;
+  const cells = () => [...grid.querySelectorAll<HTMLElement>('.album-cell')];
+  function apply() {
+    const term = q.value.trim().toLowerCase();
+    for (const c of cells()) {
+      c.style.display = c.dataset.title!.includes(term) ? '' : 'none';
+    }
+    const sorted = cells().sort((a, b) => {
+      if (o.value === 'az') return a.dataset.title!.localeCompare(b.dataset.title!);
+      if (o.value === 'price') return Number(a.dataset.price) - Number(b.dataset.price);
+      return b.dataset.created!.localeCompare(a.dataset.created!);
+    });
+    for (const c of sorted) grid.appendChild(c);
+  }
+  q.addEventListener('input', apply);
+  o.addEventListener('change', apply);
+</script>
+</Base>

@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+import Cover from '../components/Cover.astro';
+import { listSystems } from '../lib/catalog';
+
+const env = Astro.locals.runtime.env;
+const systems = await listSystems(env.DB);
+---
+<Base title="16 Colors — Game Music Store">
+<section class="wrap" style="display:flex;flex-wrap:wrap;align-items:center;gap:32px;padding-top:56px;padding-bottom:40px">
+  <div style="flex:1 1 360px">
+    <h1 class="h" style="font-size:32px;color:var(--cyan)">Insert Coin. Download Music.</h1>
+    <p style="font-size:26px;max-width:560px">Game music for every system. Pick a console, pick a game, buy the tracks you love.</p>
+    <a class="btn" href="#systems">Browse systems</a>
+    <a class="btn y" href="/new">New releases</a>
+  </div>
+  <svg width="192" height="216" viewBox="0 0 16 18" shape-rendering="crispEdges" role="img" aria-label="Pixel cartridge" style="flex:none;max-width:40vw">
+    <rect x="1" y="0" width="14" height="16" fill="#94b0c2"/>
+    <rect x="3" y="2" width="10" height="7" fill="#b13e53"/>
+    <rect x="3" y="5" width="10" height="2" fill="#ffcd75"/>
+    <rect x="4" y="11" width="8" height="2" fill="#566c86"/>
+    <rect x="3" y="16" width="10" height="2" fill="#ffcd75"/>
+  </svg>
+</section>
+<section class="wrap" id="systems" style="padding-top:8px">
+  <h2 class="h" style="font-size:20px;color:var(--yellow);margin-bottom:24px">Choose your system</h2>
+  <div class="grid">
+    {systems.map((s) => (
+      <a class="card" href={`/system/${s.slug}`}>
+        <Cover label={s.name} coverClass={s.cover_class} />
+        <div class="h" style="font-size:14px">{s.name}</div>
+        <div class="mut">{s.tagline}</div>
+      </a>
+    ))}
+  </div>
+</section>
+</Base>

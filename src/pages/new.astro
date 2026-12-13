@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import AlbumCard from '../components/AlbumCard.astro';
+import { listAlbums } from '../lib/catalog';
+
+const env = Astro.locals.runtime.env;
+const albums = await listAlbums(env.DB);
+---
+<Base title="New — 16 Colors">
+<div class="wrap">
+  <h1 class="h" style="font-size:28px;color:var(--cyan);margin-bottom:24px">New releases</h1>
+  <div class="grid">
+    {albums.map((a) => <AlbumCard album={a} />)}
+  </div>
+  {albums.length === 0 && <p class="mut">Nothing here yet — check back soon.</p>}
+</div>
+</Base>

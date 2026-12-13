@@ -1,3 +1,0 @@
-User-agent: *
-Disallow:
-Sitemap: https://emeraldtheporcupine.github.io/16colors/sitemap.xml

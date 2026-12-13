@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Thanks! — 16 Colors">
+<div class="wrap" style="max-width:640px;padding-top:64px;text-align:center">
+  <h1 class="h" style="font-size:28px;color:var(--lime);margin-bottom:16px">PURCHASE COMPLETE</h1>
+  <p style="font-size:26px">Your tracks are ready in your library.</p>
+  <a class="btn" href="/library">Go to Library</a>
+  <a class="btn y" href="/#systems">Keep browsing</a>
+</div>
+<script>
+  import { setCart } from '../../lib/cart';
+  setCart([]); // purchase completed — empty the cart
+</script>
+</Base>
