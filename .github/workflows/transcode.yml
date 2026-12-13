@@ -38,6 +38,9 @@ jobs:
           aws s3 cp "s3://$BUCKET/$R2_KEY" "/tmp/in.flac" --endpoint-url "$R2_ENDPOINT"
           ls -la /tmp/in.flac
 
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
       - name: Transcode (preview + full mp3)
         id: ff
         run: |
