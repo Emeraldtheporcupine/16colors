@@ -24,12 +24,24 @@ be done in GitHub's web editor. Deploys happen automatically via GitHub Actions.
 
 ## 2. Google OAuth
 
-Google Cloud console → APIs & Services → OAuth consent screen (External) →
-Credentials → Create OAuth Client ID (Web application). Authorized origins:
+OAuth client IDs live in **Google Cloud Console** — not Firebase (though a
+Firebase project IS a Google Cloud project; one you already made works —
+just pick it in the project dropdown).
 
-- `http://localhost:4321` (dev)
-- `https://16colors.com` (prod)
-- `https://sixteen-colors.<account>.workers.dev` (workers domain)
+Direct link: <https://console.cloud.google.com/apis/credentials>
+
+1. Configure the **OAuth consent screen** when prompted → External →
+   app name + support email is all that's required.
+2. Credentials → **+ Create Credentials → OAuth client ID** → Web application.
+3. Authorized JavaScript origins:
+   - `http://localhost:4321` (dev)
+   - `https://16colors.com` (prod)
+   - `https://sixteen-colors.<account>.workers.dev` (workers domain)
+4. Copy the **Client ID**.
+
+Note: the consent screen starts in "Testing" mode (100-user cap, unverified
+warning). Click **Publish app** before launch — still free, no review needed
+for basic sign-in scopes.
 
 ## 3. Stripe
 
