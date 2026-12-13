@@ -50,9 +50,10 @@ img { image-rendering: pixelated; max-width: 100%; }
   gap: 12px 24px;
   padding: 16px 32px;
   background:
-    linear-gradient(105deg, transparent 55%, var(--navy) 72%),
+    url('/nav-wedge.png') right top / 500px 100% no-repeat,
     url('/nav-rainbow.png') repeat-x left top / auto 100%,
     var(--navy);
+  image-rendering: pixelated;
   border-bottom: 4px solid var(--blue);
 }
 .nav .r {
