@@ -1,25 +1,26 @@
 # 16 Colors — infrastructure setup
 
-Everything runs on free tiers. The client's accounts needed:
+Everything runs on free tiers, and **the client never needs to clone the repo** —
+every step below is a web console/dashboard, plus a couple of file edits that can
+be done in GitHub's web editor. Deploys happen automatically via GitHub Actions.
 
 | Service | What to create | Cost |
 | --- | --- | --- |
-| Cloudflare | 1 Worker, 1 R2 bucket, 1 D1 database, R2 API token | $0 (free plan) |
+| Cloudflare | 1 Worker (auto-created on first deploy), 1 R2 bucket, 1 D1 database, R2 API token, Cloudflare API token | $0 (free plan) |
 | Google Cloud | OAuth consent screen + Web OAuth client ID | $0 |
 | Stripe | Account + secret key + webhook endpoint | $0 (2.9%+30¢/sale) |
-| GitHub | This repo (already exists) + repo secrets + a PAT | $0 |
+| GitHub | Repo secrets + a PAT | $0 |
 
-## 1. Cloudflare
+## 1. Cloudflare (dashboard)
 
-```sh
-npx wrangler login
-npx wrangler d1 create sixteen-colors        # -> paste database_id into wrangler.jsonc
-npx wrangler r2 bucket create sixteen-colors
-```
-
-R2 API token (for presigned uploads + GitHub Action): Cloudflare dashboard →
-R2 → Manage R2 API Tokens → create token with Object Read & Write on the bucket.
-Note the Access Key ID, Secret, and Account ID.
+- **D1**: Dashboard → Workers & Pages → D1 SQL Database → Create → name `sixteen-colors`.
+  Copy the **database ID** shown on its page.
+- **R2**: Dashboard → R2 → Create bucket → name `sixteen-colors`.
+- **R2 API token** (for presigned uploads + the transcode Action):
+  R2 → Manage R2 API Tokens → Create API token → Object Read & Write, this bucket.
+  Note the **Access Key ID**, **Secret Access Key**, and **Account ID** (dashboard URL also shows it).
+- **Cloudflare API token** (for CI deploys): My Profile → API Tokens →
+  "Edit Cloudflare Workers" template → create. Note it + the Account ID.
 
 ## 2. Google OAuth
 
@@ -28,79 +29,74 @@ Credentials → Create OAuth Client ID (Web application). Authorized origins:
 
 - `http://localhost:4321` (dev)
 - `https://16colors.com` (prod)
-- `https://sixteen-colors.<account>.workers.dev` (staging/workers domain)
-
-Put the client ID in `wrangler.jsonc` vars **and** `.dev.vars`.
+- `https://sixteen-colors.<account>.workers.dev` (workers domain)
 
 ## 3. Stripe
 
-Dashboard → Developers → API keys → secret key.
+Dashboard → Developers → API keys → **secret key**.
 Dashboard → Developers → Webhooks → Add endpoint:
 `https://16colors.com/api/stripe-hook`, event `checkout.session.completed`
-→ note the signing secret. Use test keys until launch.
+→ note the **signing secret**. Use test keys until launch.
 
-## 4. Secrets
+## 4. Repo secrets (GitHub web UI — repo admin only)
 
-Copy `.dev.vars.example` → `.dev.vars` for local dev.
-For production, run each:
+Repo → Settings → Secrets and variables → Actions → New repository secret:
 
-```sh
-wrangler secret put STRIPE_SECRET_KEY
-wrangler secret put STRIPE_WEBHOOK_SECRET
-wrangler secret put R2_ACCESS_KEY_ID
-wrangler secret put R2_SECRET_ACCESS_KEY
-wrangler secret put JOB_CALLBACK_SECRET   # any random string: openssl rand -hex 32
-wrangler secret put GH_TOKEN              # PAT with repo scope (client/owner must create)
-wrangler secret put R2_ACCOUNT_ID
+| Secret | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | from step 1 (CI deploys) |
+| `CLOUDFLARE_ACCOUNT_ID` | from step 1 |
+| `R2_ACCOUNT_ID` | Cloudflare account ID (transcode Action) |
+| `R2_ACCESS_KEY_ID` | from step 1 |
+| `R2_SECRET_ACCESS_KEY` | from step 1 |
+
+## 5. Worker secrets (Cloudflare dashboard)
+
+Workers & Pages → sixteen-colors → Settings → Variables and Secrets →
+add as **secrets** (they exist after the first CI deploy; or create the Worker
+manually first):
+
+- `STRIPE_SECRET_KEY`
+- `STRIPE_WEBHOOK_SECRET`
+- `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID`
+- `JOB_CALLBACK_SECRET` — any random string (e.g. `openssl rand -hex 32`)
+- `GH_TOKEN` — a GitHub PAT with `repo` scope (used to dispatch the transcode workflow)
+
+And edit `wrangler.jsonc` **in the GitHub web editor** (no clone needed) to set:
+
+- `d1_databases[0].database_id` → real ID from step 1
+- `vars.GOOGLE_CLIENT_ID`, `vars.R2_ACCOUNT_ID`, `vars.GH_REPO`, `vars.SITE_URL` → `https://16colors.com`
+
+Committing that edit to master triggers the deploy workflow.
+
+## 6. First deploy + admin
+
+Once secrets + `database_id` are in place, any push to master runs
+`.github/workflows/deploy.yml`: `npm ci` → `astro build` → apply
+`migrations/` → `wrangler deploy`.
+
+After the client's first Google sign-in, promote them to admin via the D1
+console (Dashboard → D1 → sixteen-colors → Console):
+
+```sql
+UPDATE users SET is_admin = 1 WHERE email = 'client@example.com';
 ```
 
-And set `GOOGLE_CLIENT_ID`, `GH_REPO`, `R2_ACCOUNT_ID`, `SITE_URL` in
-`wrangler.jsonc` vars.
+## 7. Domain
 
-## 5. GitHub repo secrets (repo owner/admin must add — collaborators can't)
+Workers → sixteen-colors → Settings → Domains & Routes → Add → custom domain
+`16colors.com` (Cloudflare will ask to move DNS into Cloudflare — or keep the
+current registrar and add the record it gives you). Then turn GitHub Pages off
+(repo Settings → Pages → None).
 
-Settings → Secrets and variables → Actions:
-
-- `R2_ACCOUNT_ID`
-- `R2_ACCESS_KEY_ID`
-- `R2_SECRET_ACCESS_KEY`
-
-The `transcode.yml` workflow triggers via `repository_dispatch` — no secrets
-beyond those three.
-
-## 6. Database + first admin
-
-```sh
-npm run db:migrate:local -- migrations/0001_init.sql   # local
-npm run db:seed:local                                   # local seed data
-npm run db:migrate -- migrations/0001_init.sql          # prod
-npm run db:seed                                         # prod seed (replace w/ real catalog)
-```
-
-Make yourself admin after first Google sign-in:
-
-```sh
-wrangler d1 execute sixteen-colors --remote \
-  --command "UPDATE users SET is_admin = 1 WHERE email = 'you@example.com'"
-```
-
-## 7. Deploy + domain
-
-```sh
-npm run deploy        # astro build && wrangler deploy
-```
-
-Then attach `16colors.com` as a custom domain on the Worker (dashboard →
-Workers → sixteen-colors → Settings → Domains). Turn OFF GitHub Pages for
-this repo once the cutover happens.
-
-## Local dev
+## Local dev (only if someone wants to hack on it)
 
 ```sh
 cp .dev.vars.example .dev.vars   # fill in
-npm run db:seed:local            # one-time local DB
-npm run dev                      # astro dev (platformProxy gives real D1/R2 bindings)
-# or: npm run preview            # wrangler dev on the built worker
+npm run db:seed:local            # one-time local schema + seed catalog
+npm run dev                      # astro dev — real local D1/R2 via platform proxy
+npm run preview                  # wrangler dev on the built worker
+npm run deploy                   # manual deploy (needs wrangler login / API token)
 ```
 
 Seed previews play `/sample-preview.mp3` (bundled) until real previews exist in R2.
