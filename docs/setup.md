@@ -77,12 +77,19 @@ manually first):
   "checkout opens soon"). Unset it when Stripe goes live.
 - `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID`
 - `JOB_CALLBACK_SECRET` — any random string (e.g. `openssl rand -hex 32`)
-- `GH_TOKEN` — a GitHub PAT with `repo` scope (used to dispatch the transcode workflow)
+- `GH_TOKEN` — a fine-grained GitHub PAT minted by the **repo owner**:
+  resource owner `Emeraldtheporcupine`, repo access = `16colors` only,
+  Repository permissions → **Contents: Read and write** (this is what lets
+  the Worker fire `repository_dispatch` for the transcode Action).
+  Max lifetime 1 year — note the expiry, a dead token breaks transcoding.
 
 And edit `wrangler.jsonc` **in the GitHub web editor** (no clone needed) to set:
 
 - `d1_databases[0].database_id` → real ID from step 1
-- `vars.GOOGLE_CLIENT_ID`, `vars.R2_ACCOUNT_ID`, `vars.GH_REPO`, `vars.SITE_URL` → `https://16colors.com`
+- `vars.GOOGLE_CLIENT_ID`, `vars.R2_ACCOUNT_ID`, `vars.GH_REPO`
+
+(There is no `SITE_URL` var — the site derives its base URL from the request
+origin, so it works on `*.workers.dev` and `16colors.com` automatically.)
 
 Committing that edit to master triggers the deploy workflow.
 
