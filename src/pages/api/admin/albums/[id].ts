@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { json, requireAdmin } from '../../../../lib/auth';
 
 const AlbumPatch = z.object({
+  system_id: z.number().int().positive().optional(),
   title: z.string().min(1).optional(),
   description: z.string().optional(),
   price_cents: z.number().int().min(0).optional(),

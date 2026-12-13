@@ -1,0 +1,73 @@
+---
+import Base from '../../../layouts/Base.astro';
+
+const user = Astro.locals.user;
+if (!user?.is_admin) return new Response('Forbidden', { status: 403 });
+
+const env = Astro.locals.runtime.env;
+const system = await env.DB
+  .prepare('SELECT * FROM systems WHERE id = ?')
+  .bind(Number(Astro.params.id))
+  .first<any>();
+if (!system) return Astro.redirect('/admin');
+---
+<Base title={`Edit ${system.name} — Admin`}>
+<div class="wrap">
+  <p class="mut"><a class="l" href="/admin">Admin</a> / Systems / {system.name}</p>
+
+  <section class="card" style="max-width:720px">
+    <h2 class="h" style="font-size:14px;color:var(--cyan);margin-bottom:16px">Edit system</h2>
+    <form id="sys-edit" data-system-id={system.id} style="display:grid;gap:0 16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+      <label class="f"><span>Name</span><input name="name" class="in" required value={system.name}></label>
+      <label class="f"><span>Description</span><input name="tagline" class="in" value={system.tagline} placeholder="8-bit classics"></label>
+      <label class="f"><span>Tile color</span>
+        <select name="cover_class" class="in">
+          {['c1','c2','c3','c4','c5','c6'].map((c) => <option value={c} selected={system.cover_class === c}>{c}</option>)}
+        </select>
+      </label>
+      <label class="f"><span>Sort order</span><input name="sort_order" class="in" type="number" value={system.sort_order}></label>
+      <label class="f" style="align-self:end"><span>&nbsp;</span><span><input type="checkbox" name="is_archived" checked={!!system.is_archived}> archived (hidden from store)</span></label>
+      <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+        <input type="file" accept="image/*" style="display:none" id="cover-file">
+        <button class="btn sm" type="button" id="cover-btn">{system.cover_key ? 'Replace cover' : 'Upload cover'}</button>
+        <button class="btn" type="submit">Save</button>
+        <button class="btn sm y" type="button" id="sys-delete">Delete</button>
+      </div>
+    </form>
+    <p class="mut" id="sys-msg">/system/{system.slug}{system.cover_key ? ' · cover set' : ''} · cover art: square PNG/JPG, 512×512 recommended</p>
+  </section>
+</div>
+
+<script>
+  import { uploadCover } from '../../../lib/admin-client';
+
+  const systemId = Number(document.getElementById('sys-edit')!.dataset.systemId);
+  const msg = document.getElementById('sys-msg')!;
+
+  document.getElementById('sys-edit')!.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target as HTMLFormElement);
+    const res = await fetch(`/api/admin/systems/${systemId}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: String(fd.get('name')),
+        tagline: String(fd.get('tagline') ?? ''),
+        cover_class: String(fd.get('cover_class')),
+        sort_order: Number(fd.get('sort_order')),
+        is_archived: fd.get('is_archived') === 'on',
+      }),
+    });
+    msg.textContent = res.ok ? 'Saved.' : `Error: ${((await res.json()) as any).error}`;
+  });
+
+  document.getElementById('cover-btn')!.addEventListener('click', (e) => {
+    uploadCover(e.target as HTMLButtonElement, document.getElementById('cover-file') as HTMLInputElement, { systemId }, `/api/admin/systems/${systemId}`);
+  });
+
+  document.getElementById('sys-delete')!.addEventListener('click', async () => {
+    if (!confirm('Delete this system? (refused while it has albums)')) return;
+    const res = await fetch(`/api/admin/systems/${systemId}`, { method: 'DELETE' });
+    if (res.ok) location.href = '/admin'; else alert(((await res.json()) as any).error);
+  });
+</script>
+</Base>

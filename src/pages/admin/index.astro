@@ -9,19 +9,15 @@ if (!user?.is_admin) return new Response('Forbidden', { status: 403 });
 const env = Astro.locals.runtime.env;
 const systems = await listSystems(env.DB, true);
 const { results: albums } = await env.DB
-  .prepare('SELECT a.*, s.name AS system_name FROM albums a JOIN systems s ON s.id = a.system_id ORDER BY a.created_at DESC')
-  .all<any>();
-const { results: tracks } = await env.DB
-  .prepare('SELECT * FROM tracks ORDER BY track_no')
+  .prepare(
+    `SELECT a.*, s.name AS system_name,
+            (SELECT COUNT(*) FROM tracks t WHERE t.album_id = a.id) AS track_count
+     FROM albums a JOIN systems s ON s.id = a.system_id ORDER BY a.created_at DESC`
+  )
   .all<any>();
 const { results: jobs } = await env.DB
   .prepare('SELECT * FROM jobs ORDER BY id DESC LIMIT 20')
   .all<any>();
-const tracksByAlbum = new Map<number, any[]>();
-for (const t of tracks) {
-  if (!tracksByAlbum.has(t.album_id)) tracksByAlbum.set(t.album_id, []);
-  tracksByAlbum.get(t.album_id)!.push(t);
-}
 ---
 <Base title="Admin — 16 Colors">
 <div class="wrap">
@@ -30,35 +26,37 @@ for (const t of tracks) {
   <section class="card" style="margin-bottom:32px">
     <h2 class="h" style="font-size:14px;color:var(--cyan);margin-bottom:16px">Systems</h2>
     {systems.map((s) => (
-      <form class="sys-form" data-system={s.id} style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px">
-        <label class="f" style="margin:0;min-width:150px"><span>Name</span><input name="name" class="in" value={s.name} required></label>
-        <label class="f" style="margin:0;flex:1;min-width:180px"><span>Description</span><input name="tagline" class="in" value={s.tagline} placeholder="8-bit classics"></label>
-        <label class="f" style="margin:0"><span>Tile color</span>
-          <select name="cover_class" class="in">
-            {['c1','c2','c3','c4','c5','c6'].map((c) => <option value={c} selected={s.cover_class === c}>{c}</option>)}
-          </select>
-        </label>
-        <input type="file" accept="image/*" style="display:none" data-cover-for={s.id}>
-        <button class="btn sm" type="button" data-cover-upload={s.id}>{s.cover_key ? 'Replace cover' : 'Upload cover'}</button>
-        <button class="btn sm" type="submit">Save</button>
-        <button class="btn sm y" type="button" data-sys-archive={s.id}>{s.is_archived ? 'Unarchive' : 'Archive'}</button>
-        <div class="mut" style="width:100%">
-          /system/{s.slug}{s.is_archived ? ' · archived (hidden from store)' : ''}{s.cover_key ? ' · cover set' : ''}
-          <span data-sys-msg={s.id}></span>
+      <div class="tr">
+        <div class="n">
+          {s.name}
+          <div class="mut">/system/{s.slug}{s.cover_key ? ' · cover set' : ''}{s.is_archived ? ' · archived' : ''}</div>
         </div>
-      </form>
+        <a class="btn sm" href={`/admin/systems/${s.id}`}>Edit</a>
+      </div>
     ))}
-    <form id="sys-new" style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;border-top:1px solid var(--ink);padding-top:12px">
+    {systems.length === 0 && <p class="mut">No systems yet.</p>}
+    <form id="sys-new" style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;border-top:1px solid var(--ink);padding-top:12px;margin-top:12px">
       <label class="f" style="margin:0;min-width:150px"><span>Name</span><input name="name" class="in" required placeholder="Game Boy Advance"></label>
       <label class="f" style="margin:0;flex:1;min-width:180px"><span>Description</span><input name="tagline" class="in" placeholder="32-bit handheld era"></label>
       <button class="btn sm" type="submit">Add system</button>
     </form>
-    <p class="mut" id="sys-msg">Cover art: square PNG/JPG, 512×512 recommended (shown as a small tile).</p>
+    <p class="mut" id="sys-msg">Cover art lives on each system's Edit screen — square PNG/JPG, 512×512 recommended.</p>
   </section>
 
   <section class="card" style="margin-bottom:32px">
-    <h2 class="h" style="font-size:14px;color:var(--cyan);margin-bottom:16px">New album</h2>
-    <form id="album-form" style="display:grid;gap:0 16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+    <h2 class="h" style="font-size:14px;color:var(--cyan);margin-bottom:16px">Albums</h2>
+    {albums.map((a) => (
+      <div class="tr">
+        <div class="n">
+          {a.title}
+          <div class="mut">{a.system_name} · {cents(a.price_cents)} · {a.is_published ? 'published' : 'draft'} · {a.track_count} track{a.track_count === 1 ? '' : 's'}</div>
+        </div>
+        <a class="btn sm" href={`/admin/albums/${a.id}`}>Edit</a>
+        <a class="l mut" href={`/album/${a.slug}`} target="_blank">view ↗</a>
+      </div>
+    ))}
+    {albums.length === 0 && <p class="mut">No albums yet.</p>}
+    <form id="album-form" style="display:grid;gap:0 16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));border-top:1px solid var(--ink);padding-top:12px;margin-top:12px">
       <label class="f"><span>System</span>
         <select name="system_id" class="in" required>
           {systems.filter((s) => !s.is_archived).map((s) => <option value={s.id}>{s.name}</option>)}
@@ -76,42 +74,8 @@ for (const t of tracks) {
       <label class="f" style="align-self:end"><span>&nbsp;</span><span><input type="checkbox" name="is_published"> publish immediately</span></label>
       <div><button class="btn" type="submit">Create album</button></div>
     </form>
-    <p class="mut" id="album-msg"></p>
+    <p class="mut" id="album-msg">Tracks, files and prices are managed on each album's Edit screen.</p>
   </section>
-
-  {albums.map((a) => (
-    <section class="card" style="margin-bottom:24px" data-album={a.id}>
-      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:12px;margin-bottom:8px">
-        <h2 class="h" style="font-size:14px">{a.title}</h2>
-        <span class="mut">{a.system_name} · {cents(a.price_cents)} · {a.is_published ? 'published' : 'draft'}</span>
-        {!a.is_published && <button class="btn sm" data-publish={a.id}>Publish</button>}
-        <a class="l mut" href={`/album/${a.slug}`} target="_blank">view ↗</a>
-      </div>
-
-      {(tracksByAlbum.get(a.id) ?? []).map((t) => (
-        <div class="tr" data-track={t.id}>
-          <div class="n">
-            {String(t.track_no).padStart(2, '0')} {t.title}
-            <div class="mut">status: <b class={`st-${t.status}`}>{t.status}</b>{t.error ? ` — ${t.error}` : ''}</div>
-          </div>
-          {t.status === 'ready'
-            ? <button class="pl" data-preview={`/api/preview/${t.id}`} data-track-id={t.id} data-title={t.title} aria-label={`Preview ${t.title}`}></button>
-            : <>
-                <input type="file" accept=".flac,audio/flac" style="display:none" data-file-for={t.id}>
-                <button class="btn sm y" data-upload={t.id}>Upload FLAC</button>
-              </>}
-        </div>
-      ))}
-
-      <form class="track-form" data-album={a.id} style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;align-items:end">
-        <label class="f" style="margin:0"><span>#</span><input name="track_no" class="in" style="width:70px" type="number" min="1" value={(tracksByAlbum.get(a.id)?.length ?? 0) + 1} required></label>
-        <label class="f" style="margin:0;flex:1;min-width:160px"><span>Track title</span><input name="title" class="in" required placeholder="Dungeon Gate"></label>
-        <label class="f" style="margin:0"><span>Price</span><input name="price" class="in" style="width:90px" type="number" min="0" step="0.01" value="0.99"></label>
-        <button class="btn sm" type="submit">Add track</button>
-      </form>
-      <p class="mut" data-msg-for={a.id}></p>
-    </section>
-  ))}
 
   <section class="card">
     <h2 class="h" style="font-size:14px;color:var(--cyan);margin-bottom:12px">Recent transcode jobs</h2>
@@ -123,7 +87,7 @@ for (const t of tracks) {
 </div>
 
 <script>
-  // --- systems ---
+  // --- new system ---
   document.getElementById('sys-new')!.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target as HTMLFormElement;
@@ -135,67 +99,6 @@ for (const t of tracks) {
     const data = (await res.json()) as any;
     document.getElementById('sys-msg')!.textContent = res.ok ? 'System added — reloading…' : `Error: ${data.error}`;
     if (res.ok) setTimeout(() => location.reload(), 800);
-  });
-
-  document.addEventListener('submit', async (e) => {
-    const f = (e.target as HTMLFormElement).closest('.sys-form') as HTMLFormElement | null;
-    if (!f) return;
-    e.preventDefault();
-    const fd = new FormData(f);
-    const res = await fetch(`/api/admin/systems/${f.dataset.system}`, {
-      method: 'PUT', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        name: String(fd.get('name')),
-        tagline: String(fd.get('tagline') ?? ''),
-        cover_class: String(fd.get('cover_class')),
-      }),
-    });
-    const msg = f.querySelector(`[data-sys-msg]`)!;
-    msg.textContent = res.ok ? ' — saved' : ` — error: ${((await res.json()) as any).error}`;
-  });
-
-  document.addEventListener('click', async (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-sys-archive]');
-    if (!btn) return;
-    const archived = btn.textContent === 'Archive';
-    const res = await fetch(`/api/admin/systems/${btn.dataset.sysArchive}`, {
-      method: 'PUT', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ is_archived: archived }),
-    });
-    if (res.ok) location.reload(); else alert(((await res.json()) as any).error);
-  });
-
-  document.addEventListener('click', async (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-cover-upload]');
-    if (!btn) return;
-    const systemId = Number(btn.dataset.coverUpload);
-    const input = document.querySelector<HTMLInputElement>(`[data-cover-for="${systemId}"]`)!;
-    input.click();
-    input.onchange = async () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      try {
-        btn.disabled = true;
-        btn.textContent = 'SIGNING…';
-        const { url, key } = (await (await fetch('/api/admin/upload-url', {
-          method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ kind: 'cover', systemId }),
-        })).json()) as any;
-        btn.textContent = 'UPLOADING…';
-        const put = await fetch(url, { method: 'PUT', body: file, headers: { 'content-type': file.type } });
-        if (!put.ok) throw new Error(`R2 PUT ${put.status}`);
-        await fetch(`/api/admin/systems/${systemId}`, {
-          method: 'PUT', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ cover_key: key }),
-        });
-        btn.textContent = 'DONE';
-        setTimeout(() => location.reload(), 800);
-      } catch (err) {
-        btn.textContent = 'FAILED — retry?';
-        btn.disabled = false;
-        alert((err as Error).message);
-      }
-    };
   });
 
   // --- new album ---
@@ -218,79 +121,6 @@ for (const t of tracks) {
     const data = (await res.json()) as any;
     document.getElementById('album-msg')!.textContent = res.ok ? 'Album created — reloading…' : `Error: ${data.error}`;
     if (res.ok) setTimeout(() => location.reload(), 800);
-  });
-
-  // --- publish album ---
-  document.addEventListener('click', async (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-publish]');
-    if (!btn) return;
-    const res = await fetch(`/api/admin/albums/${btn.dataset.publish}`, {
-      method: 'PUT', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ is_published: true }),
-    });
-    if (res.ok) location.reload(); else alert(((await res.json()) as any).error);
-  });
-
-  // --- new track ---
-  document.addEventListener('submit', async (e) => {
-    const f = (e.target as HTMLFormElement).closest('.track-form') as HTMLFormElement | null;
-    if (!f) return;
-    e.preventDefault();
-    const fd = new FormData(f);
-    const res = await fetch('/api/admin/tracks', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        album_id: Number(f.dataset.album),
-        track_no: Number(fd.get('track_no')),
-        title: String(fd.get('title')),
-        price_cents: Math.round(Number(fd.get('price')) * 100),
-      }),
-    });
-    const msg = f.parentElement!.querySelector('[data-msg-for]')!;
-    if (res.ok) { msg.textContent = 'Track added — reloading…'; setTimeout(() => location.reload(), 600); }
-    else msg.textContent = `Error: ${((await res.json()) as any).error}`;
-  });
-
-  // --- upload FLAC + process ---
-  async function pollJob(jobId: number, btn: HTMLButtonElement) {
-    for (;;) {
-      await new Promise((r) => setTimeout(r, 3000));
-      const { job } = (await (await fetch(`/api/admin/jobs/${jobId}`)).json()) as any;
-      btn.textContent = job.status.toUpperCase();
-      if (job.status === 'done' || job.status === 'failed') { setTimeout(() => location.reload(), 1200); return; }
-    }
-  }
-  document.addEventListener('click', async (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-upload]');
-    if (!btn) return;
-    const trackId = Number(btn.dataset.upload);
-    const input = document.querySelector<HTMLInputElement>(`[data-file-for="${trackId}"]`)!;
-    input.click();
-    input.onchange = async () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      try {
-        btn.disabled = true;
-        btn.textContent = 'SIGNING…';
-        const { url } = (await (await fetch('/api/admin/upload-url', {
-          method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ kind: 'flac', trackId }),
-        })).json()) as any;
-        btn.textContent = 'UPLOADING…';
-        const put = await fetch(url, { method: 'PUT', body: file });
-        if (!put.ok) throw new Error(`R2 PUT ${put.status}`);
-        btn.textContent = 'DISPATCHING…';
-        const proc = await fetch(`/api/admin/tracks/${trackId}/process`, { method: 'POST' });
-        const data = (await proc.json()) as any;
-        if (!proc.ok) throw new Error(data.error);
-        btn.textContent = 'QUEUED';
-        pollJob(data.job_id, btn);
-      } catch (err) {
-        btn.textContent = 'FAILED — retry?';
-        btn.disabled = false;
-        alert((err as Error).message);
-      }
-    };
   });
 </script>
 </Base>

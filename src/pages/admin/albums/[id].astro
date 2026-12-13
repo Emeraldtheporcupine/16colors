@@ -1,0 +1,169 @@
+---
+import Base from '../../../layouts/Base.astro';
+
+const user = Astro.locals.user;
+if (!user?.is_admin) return new Response('Forbidden', { status: 403 });
+
+const env = Astro.locals.runtime.env;
+const id = Number(Astro.params.id);
+const album = await env.DB.prepare('SELECT * FROM albums WHERE id = ?').bind(id).first<any>();
+if (!album) return Astro.redirect('/admin');
+const { results: systems } = await env.DB
+  .prepare('SELECT id, name, is_archived FROM systems ORDER BY sort_order')
+  .all<any>();
+const { results: tracks } = await env.DB
+  .prepare('SELECT * FROM tracks WHERE album_id = ? ORDER BY track_no')
+  .bind(id)
+  .all<any>();
+---
+<Base title={`Edit ${album.title} — Admin`}>
+<div class="wrap">
+  <p class="mut"><a class="l" href="/admin">Admin</a> / Albums / {album.title} · <a class="l" href={`/album/${album.slug}`} target="_blank">view ↗</a></p>
+
+  <section class="card" style="margin-bottom:32px">
+    <h2 class="h" style="font-size:14px;color:var(--cyan);margin-bottom:16px">Edit album</h2>
+    <form id="album-edit" data-album-id={album.id} style="display:grid;gap:0 16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+      <label class="f"><span>System</span>
+        <select name="system_id" class="in" required>
+          {systems.map((s) => <option value={s.id} selected={s.id === album.system_id} disabled={!!s.is_archived && s.id !== album.system_id}>{s.name}{s.is_archived ? ' (archived)' : ''}</option>)}
+        </select>
+      </label>
+      <label class="f"><span>Title</span><input name="title" class="in" required value={album.title}></label>
+      <label class="f"><span>Album price (USD)</span><input name="price" class="in" required type="number" min="0" step="0.01" value={(album.price_cents / 100).toFixed(2)}></label>
+      <label class="f"><span>Tile color</span>
+        <select name="cover_class" class="in">
+          {['c1','c2','c3','c4','c5','c6'].map((c) => <option value={c} selected={album.cover_class === c}>{c}</option>)}
+        </select>
+      </label>
+      <label class="f" style="grid-column:1/-1"><span>Description</span><input name="description" class="in" value={album.description}></label>
+      <label class="f" style="align-self:end"><span>&nbsp;</span><span><input type="checkbox" name="is_published" checked={!!album.is_published}> published</span></label>
+      <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+        <input type="file" accept="image/*" style="display:none" id="cover-file">
+        <button class="btn sm" type="button" id="cover-btn">{album.cover_key ? 'Replace cover' : 'Upload cover'}</button>
+        <button class="btn" type="submit">Save</button>
+        <button class="btn sm y" type="button" id="album-delete">Delete</button>
+      </div>
+    </form>
+    <p class="mut" id="album-msg">/album/{album.slug}{album.cover_key ? ' · cover set' : ''} · cover art: square PNG/JPG, 512×512 recommended</p>
+  </section>
+
+  <section class="card">
+    <h2 class="h" style="font-size:14px;color:var(--cyan);margin-bottom:16px">Tracks</h2>
+    {tracks.map((t) => (
+      <div class="tr" style="flex-wrap:wrap;gap:12px">
+        <form class="trk-form" data-track={t.id} style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;flex:1;min-width:280px">
+          <label class="f" style="margin:0"><span>#</span><input name="track_no" class="in" style="width:64px" type="number" min="1" value={t.track_no} required></label>
+          <label class="f" style="margin:0;flex:1;min-width:140px"><span>Title</span><input name="title" class="in" value={t.title} required></label>
+          <label class="f" style="margin:0"><span>Price</span><input name="price" class="in" style="width:90px" type="number" min="0" step="0.01" value={(t.price_cents / 100).toFixed(2)}></label>
+          <button class="btn sm" type="submit">Save</button>
+        </form>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span class="mut">status: <b class={`st-${t.status}`}>{t.status}</b>{t.error ? ` — ${t.error}` : ''}</span>
+          <input type="file" accept=".flac,audio/flac" style="display:none" data-file-for={t.id}>
+          <button class="btn sm y" type="button" data-upload={t.id}>{t.status === 'ready' ? 'Replace FLAC' : 'Upload FLAC'}</button>
+          <button class="btn sm" type="button" data-del-track={t.id}>Delete</button>
+        </div>
+        <div class="mut" style="width:100%" data-trk-msg={t.id}></div>
+      </div>
+    ))}
+    {tracks.length === 0 && <p class="mut">No tracks yet.</p>}
+
+    <form id="track-new" data-album={album.id} style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;align-items:end;border-top:1px solid var(--ink);padding-top:12px">
+      <label class="f" style="margin:0"><span>#</span><input name="track_no" class="in" style="width:70px" type="number" min="1" value={tracks.length + 1} required></label>
+      <label class="f" style="margin:0;flex:1;min-width:160px"><span>Track title</span><input name="title" class="in" required placeholder="Dungeon Gate"></label>
+      <label class="f" style="margin:0"><span>Price</span><input name="price" class="in" style="width:90px" type="number" min="0" step="0.01" value="0.99"></label>
+      <button class="btn sm" type="submit">Add track</button>
+    </form>
+    <p class="mut" id="trk-msg"></p>
+  </section>
+</div>
+
+<script>
+  import { uploadCover, uploadFlac } from '../../../lib/admin-client';
+
+  const albumId = Number(document.getElementById('album-edit')!.dataset.albumId);
+  const albumMsg = document.getElementById('album-msg')!;
+
+  // --- album fields ---
+  document.getElementById('album-edit')!.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target as HTMLFormElement);
+    const res = await fetch(`/api/admin/albums/${albumId}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        system_id: Number(fd.get('system_id')),
+        title: String(fd.get('title')),
+        description: String(fd.get('description') ?? ''),
+        price_cents: Math.round(Number(fd.get('price')) * 100),
+        cover_class: String(fd.get('cover_class')),
+        is_published: fd.get('is_published') === 'on',
+      }),
+    });
+    albumMsg.textContent = res.ok ? 'Saved.' : `Error: ${((await res.json()) as any).error}`;
+  });
+
+  document.getElementById('cover-btn')!.addEventListener('click', (e) => {
+    uploadCover(e.target as HTMLButtonElement, document.getElementById('cover-file') as HTMLInputElement, { albumId }, `/api/admin/albums/${albumId}`);
+  });
+
+  document.getElementById('album-delete')!.addEventListener('click', async () => {
+    if (!confirm('Delete this album? (refused while it has tracks)')) return;
+    const res = await fetch(`/api/admin/albums/${albumId}`, { method: 'DELETE' });
+    if (res.ok) location.href = '/admin'; else alert(((await res.json()) as any).error);
+  });
+
+  // --- track edits ---
+  document.addEventListener('submit', async (e) => {
+    const f = (e.target as HTMLFormElement).closest('.trk-form') as HTMLFormElement | null;
+    if (!f) return;
+    e.preventDefault();
+    const fd = new FormData(f);
+    const res = await fetch(`/api/admin/tracks/${f.dataset.track}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        track_no: Number(fd.get('track_no')),
+        title: String(fd.get('title')),
+        price_cents: Math.round(Number(fd.get('price')) * 100),
+      }),
+    });
+    const msg = f.closest('.tr')!.querySelector('[data-trk-msg]')!;
+    msg.textContent = res.ok ? 'saved' : `error: ${((await res.json()) as any).error}`;
+  });
+
+  // --- upload / replace FLAC ---
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-upload]');
+    if (!btn) return;
+    const trackId = Number(btn.dataset.upload);
+    uploadFlac(btn, document.querySelector<HTMLInputElement>(`[data-file-for="${trackId}"]`)!, trackId);
+  });
+
+  // --- delete track ---
+  document.addEventListener('click', async (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-del-track]');
+    if (!btn) return;
+    if (!confirm('Delete this track and its files?')) return;
+    const res = await fetch(`/api/admin/tracks/${btn.dataset.delTrack}`, { method: 'DELETE' });
+    if (res.ok) location.reload(); else alert(((await res.json()) as any).error);
+  });
+
+  // --- new track ---
+  document.getElementById('track-new')!.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target as HTMLFormElement;
+    const fd = new FormData(f);
+    const res = await fetch('/api/admin/tracks', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        album_id: Number(f.dataset.album),
+        track_no: Number(fd.get('track_no')),
+        title: String(fd.get('title')),
+        price_cents: Math.round(Number(fd.get('price')) * 100),
+      }),
+    });
+    const msg = document.getElementById('trk-msg')!;
+    if (res.ok) { msg.textContent = 'Track added — reloading…'; setTimeout(() => location.reload(), 600); }
+    else msg.textContent = `Error: ${((await res.json()) as any).error}`;
+  });
+</script>
+</Base>
