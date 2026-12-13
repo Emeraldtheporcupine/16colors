@@ -5,7 +5,7 @@ interface Env {
   DB: D1Database;
   BUCKET: R2Bucket;
   ASSETS: Fetcher;
-  SITE_URL: string;
+  SITE_URL?: string;
   GOOGLE_CLIENT_ID: string;
   GH_REPO: string;
   R2_ACCOUNT_ID: string;
