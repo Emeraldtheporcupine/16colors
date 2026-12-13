@@ -59,7 +59,7 @@ const { results: tracks } = await env.DB
       <div class="tr" data-rid={t.id} style="flex-wrap:wrap;gap:12px">
         <span class="grip" draggable="true" title="Drag to reorder">⇅</span>
         <form class="trk-form" data-track={t.id} style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;flex:1;min-width:280px">
-          <label class="f" style="margin:0"><span>#</span><input name="track_no" class="in" style="width:64px" type="number" min="1" value={t.track_no} required></label>
+          <span class="mut" data-ord style="align-self:center;width:32px;text-align:right;flex:none">{t.track_no}</span>
           <label class="f" style="margin:0;flex:1;min-width:140px"><span>Title</span><input name="title" class="in" value={t.title} required></label>
           <label class="f" style="margin:0"><span>Price</span><input name="price" class="in" style="width:90px" type="number" min="0" step="0.01" value={(t.price_cents / 100).toFixed(2)}></label>
           <button class="btn sm" type="submit">Save</button>
@@ -76,7 +76,6 @@ const { results: tracks } = await env.DB
     {tracks.length === 0 && <p class="mut">No tracks yet.</p>}
 
     <form id="track-new" data-album={album.id} style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;align-items:end;border-top:1px solid var(--ink);padding-top:12px">
-      <label class="f" style="margin:0"><span>#</span><input name="track_no" class="in" style="width:70px" type="number" min="1" value={tracks.length + 1} required></label>
       <label class="f" style="margin:0;flex:1;min-width:160px"><span>Track title</span><input name="title" class="in" required placeholder="Dungeon Gate"></label>
       <label class="f" style="margin:0"><span>Price</span><input name="price" class="in" style="width:90px" type="number" min="0" step="0.01" value="0.99"></label>
       <button class="btn sm" type="submit">Add track</button>
@@ -92,8 +91,8 @@ const { results: tracks } = await env.DB
     endpoint: '/api/admin/tracks/reorder',
     payload: (ids) => ({ album_id: albumId, ids }),
     after: () => {
-      document.querySelectorAll<HTMLElement>('.trk-form').forEach((f, i) => {
-        (f.querySelector('[name=track_no]') as HTMLInputElement).value = String(i + 1);
+      document.querySelectorAll<HTMLElement>('[data-ord]').forEach((el, i) => {
+        el.textContent = String(i + 1);
       });
     },
   });
@@ -220,7 +219,6 @@ const { results: tracks } = await env.DB
     const res = await fetch(`/api/admin/tracks/${f.dataset.track}`, {
       method: 'PUT', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        track_no: Number(fd.get('track_no')),
         title: String(fd.get('title')),
         price_cents: Math.round(Number(fd.get('price')) * 100),
       }),
@@ -255,7 +253,7 @@ const { results: tracks } = await env.DB
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         album_id: Number(f.dataset.album),
-        track_no: Number(fd.get('track_no')),
+        track_no: document.querySelectorAll('.trk-form').length + 1,
         title: String(fd.get('title')),
         price_cents: Math.round(Number(fd.get('price')) * 100),
       }),

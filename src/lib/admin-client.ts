@@ -81,7 +81,7 @@ export function dragReorder(opts: {
       body: JSON.stringify(opts.payload ? opts.payload(ids) : { ids }),
     });
     if (res.ok) opts.after?.(ids);
-    else alert(`Reorder failed: ${((await res.json()) as any).error}`);
+    else { alert(`Reorder failed: ${((await res.json()) as any).error}`); location.reload(); }
   });
 
   document.addEventListener('dragend', () => {

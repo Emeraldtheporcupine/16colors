@@ -16,10 +16,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (!parsed.success) return json({ error: 'bad request' }, 400);
   const { album_id, ids } = parsed.data;
 
-  await env.DB.batch(
-    ids.map((id, i) =>
+  // UNIQUE(album_id, track_no) means naive renumbering collides mid-batch —
+  // pass 1 parks every row at a unique negative, pass 2 assigns finals.
+  await env.DB.batch([
+    ...ids.map((id, i) =>
+      env.DB.prepare('UPDATE tracks SET track_no = ? WHERE id = ? AND album_id = ?').bind(-(i + 1), id, album_id)
+    ),
+    ...ids.map((id, i) =>
       env.DB.prepare('UPDATE tracks SET track_no = ? WHERE id = ? AND album_id = ?').bind(i + 1, id, album_id)
-    )
-  );
+    ),
+  ]);
   return json({ ok: true });
 };
