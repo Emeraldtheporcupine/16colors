@@ -27,6 +27,19 @@ export async function listAlbums(db: D1Database, systemSlug?: string): Promise<A
   return results;
 }
 
+/** Recompute an album's price: sum of song prices, minus $1 when it has 3+ songs. */
+export async function syncAlbumPrice(db: D1Database, albumId: number): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE albums SET price_cents = (
+         SELECT MAX(0, COALESCE(SUM(price_cents), 0) - CASE WHEN COUNT(*) > 2 THEN 100 ELSE 0 END)
+         FROM tracks WHERE tracks.album_id = albums.id
+       ) WHERE id = ?`
+    )
+    .bind(albumId)
+    .run();
+}
+
 /** Newest purchasable tracks across the whole store, for the home page. */
 export async function latestTracks(db: D1Database, limit = 5): Promise<(Track & { album_title: string })[]> {
   const { results } = await db

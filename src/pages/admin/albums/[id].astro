@@ -1,5 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
+import { cents } from '../../../lib/types';
 
 const user = Astro.locals.user;
 if (!user?.is_admin) return new Response('Forbidden', { status: 403 });
@@ -29,7 +30,7 @@ const { results: tracks } = await env.DB
         </select>
       </label>
       <label class="f"><span>Title</span><input name="title" class="in" required value={album.title}></label>
-      <label class="f"><span>Album price (USD)</span><input name="price" class="in" required type="number" min="0" step="0.01" value={(album.price_cents / 100).toFixed(2)}></label>
+      <label class="f"><span>Album price — auto (song sum, −$1 for 3+ songs)</span><input class="in" readonly value={cents(album.price_cents)}></label>
       <label class="f"><span>Tile color</span>
         <select name="cover_class" class="in">
           {['c1','c2','c3','c4','c5','c6'].map((c) => <option value={c} selected={album.cover_class === c}>{c}</option>)}
@@ -94,7 +95,6 @@ const { results: tracks } = await env.DB
         system_id: Number(fd.get('system_id')),
         title: String(fd.get('title')),
         description: String(fd.get('description') ?? ''),
-        price_cents: Math.round(Number(fd.get('price')) * 100),
         cover_class: String(fd.get('cover_class')),
         is_published: fd.get('is_published') === 'on',
       }),

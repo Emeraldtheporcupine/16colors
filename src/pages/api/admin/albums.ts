@@ -7,7 +7,7 @@ const AlbumIn = z.object({
   system_id: z.number().int().positive(),
   title: z.string().min(1),
   description: z.string().default(''),
-  price_cents: z.number().int().min(0),
+  price_cents: z.number().int().min(0).default(0),
   cover_class: z.string().regex(/^c[1-6]$/).default('c1'),
   cover_key: z.string().nullable().optional(),
   is_published: z.boolean().default(false),

@@ -6,7 +6,6 @@ const AlbumPatch = z.object({
   system_id: z.number().int().positive().optional(),
   title: z.string().min(1).optional(),
   description: z.string().optional(),
-  price_cents: z.number().int().min(0).optional(),
   cover_class: z.string().regex(/^c[1-6]$/).optional(),
   cover_key: z.string().nullable().optional(),
   is_published: z.boolean().optional(),

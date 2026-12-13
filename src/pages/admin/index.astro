@@ -63,7 +63,6 @@ const { results: jobs } = await env.DB
         </select>
       </label>
       <label class="f"><span>Title</span><input name="title" class="in" required placeholder="Castle Crawl"></label>
-      <label class="f"><span>Album price (USD)</span><input name="price" class="in" required type="number" min="0" step="0.01" value="7.99"></label>
       <label class="f"><span>Tile color</span>
         <select name="cover_class" class="in">
           <option value="c1">red/purple</option><option value="c2">blue/navy</option><option value="c3">green/teal</option>
@@ -74,7 +73,7 @@ const { results: jobs } = await env.DB
       <label class="f" style="align-self:end"><span>&nbsp;</span><span><input type="checkbox" name="is_published"> publish immediately</span></label>
       <div><button class="btn" type="submit">Create album</button></div>
     </form>
-    <p class="mut" id="album-msg">Tracks, files and prices are managed on each album's Edit screen.</p>
+    <p class="mut" id="album-msg">Album price is auto-computed from song prices — sum of songs, minus $1 when 3+ songs.</p>
   </section>
 
   <section class="card">
@@ -112,7 +111,6 @@ const { results: jobs } = await env.DB
         system_id: Number(fd.get('system_id')),
         title: String(fd.get('title')),
         description: String(fd.get('description') ?? ''),
-        price_cents: Math.round(Number(fd.get('price')) * 100),
         cover_class: String(fd.get('cover_class')),
         is_published: fd.get('is_published') === 'on',
         kind: 'game',

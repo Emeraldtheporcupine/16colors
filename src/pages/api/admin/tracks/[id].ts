@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { json, requireAdmin } from '../../../../lib/auth';
+import { syncAlbumPrice } from '../../../../lib/catalog';
 
 const TrackPatch = z.object({
   title: z.string().min(1).optional(),
@@ -28,6 +29,8 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
   } catch (e) {
     return json({ error: String((e as Error).message) }, 400);
   }
+  const t = await env.DB.prepare('SELECT album_id FROM tracks WHERE id = ?').bind(Number(params.id)).first<{ album_id: number }>();
+  if (t) await syncAlbumPrice(env.DB, t.album_id);
   return json({ ok: true });
 };
 
@@ -45,13 +48,14 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
   if (owned?.c) return json({ error: 'customers own this track — cannot delete' }, 400);
 
   const t = await env.DB
-    .prepare('SELECT flac_key, mp3_key, preview_key FROM tracks WHERE id = ?')
+    .prepare('SELECT album_id, flac_key, mp3_key, preview_key FROM tracks WHERE id = ?')
     .bind(id)
-    .first<{ flac_key: string | null; mp3_key: string | null; preview_key: string | null }>();
+    .first<{ album_id: number; flac_key: string | null; mp3_key: string | null; preview_key: string | null }>();
   if (t) {
     const keys = [t.flac_key, t.mp3_key, t.preview_key, `incoming/${id}.flac`].filter((k): k is string => !!k);
     if (keys.length) await env.BUCKET.delete(keys);
   }
   await env.DB.prepare('DELETE FROM tracks WHERE id = ?').bind(id).run();
+  if (t) await syncAlbumPrice(env.DB, t.album_id);
   return json({ ok: true });
 };
