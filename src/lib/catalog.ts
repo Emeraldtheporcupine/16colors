@@ -23,6 +23,23 @@ export async function listAlbums(db: D1Database, systemSlug?: string): Promise<A
   return results;
 }
 
+/** Newest purchasable tracks across the whole store, for the home page. */
+export async function latestTracks(db: D1Database, limit = 5): Promise<(Track & { album_title: string })[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT t.*, a.title AS album_title
+       FROM tracks t
+       JOIN albums a ON a.id = t.album_id
+       JOIN systems s ON s.id = a.system_id
+       WHERE t.status = 'ready' AND a.is_published = 1 AND s.is_archived = 0
+       ORDER BY t.created_at DESC
+       LIMIT ?`
+    )
+    .bind(limit)
+    .all<Track & { album_title: string }>();
+  return results;
+}
+
 export async function getAlbum(db: D1Database, slug: string): Promise<Album | null> {
   return db
     .prepare(

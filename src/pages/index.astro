@@ -1,18 +1,18 @@
 ---
 import Base from '../layouts/Base.astro';
 import Cover from '../components/Cover.astro';
-import { listSystems } from '../lib/catalog';
+import TrackRow from '../components/TrackRow.astro';
+import { latestTracks, listSystems } from '../lib/catalog';
 
 const env = Astro.locals.runtime.env;
 const systems = await listSystems(env.DB);
+const latest = await latestTracks(env.DB, 5);
 ---
 <Base title="16 Colors — Game Music Store">
 <section class="wrap" style="display:flex;flex-wrap:wrap;align-items:center;gap:32px;padding-top:56px;padding-bottom:40px">
   <div style="flex:1 1 360px">
     <h1 class="h" style="font-size:32px;color:var(--cyan)">Insert Coin. Download Music.</h1>
     <p style="font-size:26px;max-width:560px">Game music for every system. Pick a console, pick a game, buy the tracks you love.</p>
-    <a class="btn" href="#systems">Browse systems</a>
-    <a class="btn y" href="/new">New releases</a>
   </div>
   <svg width="192" height="216" viewBox="0 0 16 18" shape-rendering="crispEdges" role="img" aria-label="Pixel cartridge" style="flex:none;max-width:40vw">
     <rect x="1" y="0" width="14" height="16" fill="#94b0c2"/>
@@ -22,7 +22,12 @@ const systems = await listSystems(env.DB);
     <rect x="3" y="16" width="10" height="2" fill="#ffcd75"/>
   </svg>
 </section>
-<section class="wrap" id="systems" style="padding-top:8px">
+<section class="wrap" style="padding-top:8px">
+  <h2 class="h" style="font-size:20px;color:var(--yellow);margin-bottom:16px">New releases</h2>
+  {latest.map((t) => <TrackRow track={t} albumTitle={t.album_title} />)}
+  {latest.length === 0 && <p class="mut">Nothing released yet — check back soon.</p>}
+</section>
+<section class="wrap" id="systems" style="padding-top:40px">
   <h2 class="h" style="font-size:20px;color:var(--yellow);margin-bottom:24px">Choose your system</h2>
   <div class="grid">
     {systems.map((s) => (
