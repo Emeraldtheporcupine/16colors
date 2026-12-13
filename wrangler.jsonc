@@ -10,8 +10,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "sixteen-colors",
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_name": "16_colors",
+      "database_id": "54b50e82-7479-4ebe-b195-c910afe5ddd9"
     }
   ],
   "r2_buckets": [
@@ -24,6 +24,6 @@
     "SITE_URL": "http://localhost:4321",
     "GOOGLE_CLIENT_ID": "",
     "GH_REPO": "Emeraldtheporcupine/16colors",
-    "R2_ACCOUNT_ID": ""
+    "R2_ACCOUNT_ID": "c7f7fb214a9b106636c15766d12caa94"
   }
 }

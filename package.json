@@ -9,10 +9,10 @@
     "preview": "wrangler dev",
     "deploy": "astro build && wrangler deploy",
     "check": "astro check && tsc --noEmit",
-    "db:migrate:local": "wrangler d1 execute sixteen-colors --local --file",
-    "db:migrate": "wrangler d1 execute sixteen-colors --remote --file",
-    "db:seed:local": "npm run db:migrate:local -- migrations/0001_init.sql && wrangler d1 execute sixteen-colors --local --file seed.sql",
-    "db:seed": "npm run db:migrate -- migrations/0001_init.sql && wrangler d1 execute sixteen-colors --remote --file seed.sql"
+    "db:migrate:local": "wrangler d1 execute 16_colors --local --file",
+    "db:migrate": "wrangler d1 execute 16_colors --remote --file",
+    "db:seed:local": "npm run db:migrate:local -- migrations/0001_init.sql && wrangler d1 execute 16_colors --local --file seed.sql",
+    "db:seed": "npm run db:migrate -- migrations/0001_init.sql && wrangler d1 execute 16_colors --remote --file seed.sql"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^12.6.0",

@@ -13,7 +13,7 @@ be done in GitHub's web editor. Deploys happen automatically via GitHub Actions.
 
 ## 1. Cloudflare (dashboard)
 
-- **D1**: Dashboard → Workers & Pages → D1 SQL Database → Create → name `sixteen-colors`.
+- **D1**: Dashboard → Workers & Pages → D1 SQL Database → Create → name `16_colors`.
   Copy the **database ID** shown on its page.
 - **R2**: Dashboard → R2 → Create bucket → name `sixteen-colors`.
 - **R2 API token** (for presigned uploads + the transcode Action):
@@ -88,7 +88,7 @@ Once secrets + `database_id` are in place, any push to master runs
 `migrations/` → `wrangler deploy`.
 
 After the client's first Google sign-in, promote them to admin via the D1
-console (Dashboard → D1 → sixteen-colors → Console):
+console (Dashboard → D1 → 16_colors → Console):
 
 ```sql
 UPDATE users SET is_admin = 1 WHERE email = 'client@example.com';
