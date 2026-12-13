@@ -16,9 +16,10 @@ be done in GitHub's web editor. Deploys happen automatically via GitHub Actions.
 - **D1**: Dashboard → Workers & Pages → D1 SQL Database → Create → name `16_colors`.
   Copy the **database ID** shown on its page.
 - **R2**: Dashboard → R2 → Create bucket → name `sixteen-colors`.
-- **R2 CORS** (required — browsers PUT uploads straight to R2): bucket →
-  Settings → CORS Policy → Add CORS policy → paste `r2-cors.json` from
-  this repo. Without it, admin uploads fail with "Failed to fetch".
+- **R2 CORS** (required — browsers PUT uploads straight to R2):
+  `CLOUDFLARE_API_TOKEN=<cfat> npx wrangler r2 bucket cors set sixteen-colors --file r2-cors.json`
+  (the dashboard's CORS editor is buggy; the CLI path is reliable).
+  Without it, admin uploads fail with "Failed to fetch".
 - **R2 API token** (for presigned uploads + the transcode Action):
   R2 → Manage R2 API Tokens → Create API token → Object Read & Write, this bucket.
   Note the **Access Key ID**, **Secret Access Key**, and **Account ID** (dashboard URL also shows it).

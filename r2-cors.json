@@ -1,13 +1,17 @@
-[
-  {
-    "AllowedOrigins": [
-      "https://sixteen-colors.eli-c7f.workers.dev",
-      "https://16colors.com",
-      "http://localhost:4321"
-    ],
-    "AllowedMethods": ["PUT"],
-    "AllowedHeaders": ["*"],
-    "ExposeHeaders": ["ETag"],
-    "MaxAgeSeconds": 3000
-  }
-]
+{
+  "rules": [
+    {
+      "allowed": {
+        "origins": [
+          "https://sixteen-colors.eli-c7f.workers.dev",
+          "https://16colors.com",
+          "http://localhost:4321"
+        ],
+        "methods": ["PUT"],
+        "headers": ["*"]
+      },
+      "exposeHeaders": ["ETag"],
+      "maxAgeSeconds": 3000
+    }
+  ]
+}
