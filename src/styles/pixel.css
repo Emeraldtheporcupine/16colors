@@ -63,7 +63,10 @@ img { image-rendering: pixelated; max-width: 100%; }
   font-size: 18px;
   color: var(--yellow);
   text-decoration: none;
-  margin: -16px 0; /* let the logo fill the nav bar edge-to-edge */
+  margin: -16px 0 -16px -32px; /* fill the bar edge-to-edge, reach into left padding */
+  padding-left: 32px;
+  background: url('/nav-rainbow.png') repeat-x left top / auto 100%;
+  image-rendering: pixelated;
 }
 .logo img { display: block; height: 76px; width: auto; }
 .logo { position: relative; z-index: 1; }
