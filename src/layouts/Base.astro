@@ -22,6 +22,10 @@ const user = Astro.locals.user;
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script is:inline>
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  addEventListener('pageshow', () => { if (!location.hash) scrollTo(0, 0); });
+</script>
 </head>
 <body>
 <header class="nav">
