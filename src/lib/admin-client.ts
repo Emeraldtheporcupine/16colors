@@ -33,12 +33,39 @@ export async function pollJob(jobId: number, btn: HTMLButtonElement): Promise<vo
   }
 }
 
-/** Submit the enclosing edit-form when a field loses focus. */
-export function autosaveOnBlur(formSel: string): void {
+/**
+ * Autosave for edit-forms: saves ~800ms after typing pauses, immediately
+ * on select/checkbox change and on blur. Enter already submits forms
+ * with a submit control, so it saves too.
+ */
+export function autosave(formSel: string, delay = 800): void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let target: HTMLFormElement | undefined;
+  const submit = (f: HTMLFormElement) => {
+    clearTimeout(timer);
+    timer = undefined;
+    f.requestSubmit();
+  };
+
+  document.addEventListener('input', (e) => {
+    const el = e.target as HTMLElement;
+    const form = el.closest?.(formSel) as HTMLFormElement | null;
+    if (!form || !el.matches('input, textarea')) return;
+    target = form;
+    clearTimeout(timer);
+    timer = setTimeout(() => submit(target!), delay);
+  });
+
+  document.addEventListener('change', (e) => {
+    const el = e.target as HTMLElement;
+    const form = el.closest?.(formSel) as HTMLFormElement | null;
+    if (form && el.matches('select, input[type="checkbox"]')) submit(form);
+  });
+
   document.addEventListener('focusout', (e) => {
     const el = e.target as HTMLElement;
-    const form = el.closest?.(formSel);
-    if (form && el.matches('input, select, textarea')) (form as HTMLFormElement).requestSubmit();
+    const form = el.closest?.(formSel) as HTMLFormElement | null;
+    if (form && el.matches('input, select, textarea')) submit(form);
   });
 }
 

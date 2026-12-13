@@ -41,18 +41,18 @@ const { results: tracks } = await env.DB
       <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
         <input type="file" accept="image/*" style="display:none" id="cover-file">
         <button class="btn sm" type="button" id="cover-btn">{album.cover_key ? 'Replace cover' : 'Upload cover'}</button>
-        <button class="btn" type="submit">Save</button>
+        <button type="submit" style="display:none" aria-hidden="true"></button>
         <button class="btn sm y" type="button" id="album-delete">Delete</button>
       </div>
     </form>
-    <p class="mut" id="album-msg">/album/{album.slug}{album.cover_key ? ' · cover set' : ''} · cover art: square PNG/JPG, 512×512 recommended</p>
+    <p class="mut" id="album-msg">/album/{album.slug}{album.cover_key ? ' · cover set' : ''} · fields save automatically</p>
   </section>
 
   <section class="card">
     <h2 class="h" style="font-size:14px;color:var(--cyan);margin-bottom:16px">Tracks</h2>
     <div id="dz" class="dropzone">
       <b>DROP FLAC FILES HERE</b>
-      <div class="mut" style="margin-top:8px">one track per file · title comes from the filename · folders work too</div>
+      <div class="mut" style="margin-top:8px">one track per file · title comes from the filename · folders work too · fields save automatically</div>
       <div class="mut" id="dz-status" style="margin-top:12px"></div>
     </div>
     {tracks.map((t) => (
@@ -62,7 +62,7 @@ const { results: tracks } = await env.DB
           <span class="mut" data-ord style="align-self:center;width:32px;text-align:right;flex:none">{t.track_no}</span>
           <label class="f" style="margin:0;flex:1;min-width:140px"><span>Title</span><input name="title" class="in" value={t.title} required></label>
           <label class="f" style="margin:0"><span>Price</span><input name="price" class="in" style="width:90px" type="number" min="0" step="0.01" value={(t.price_cents / 100).toFixed(2)}></label>
-          <button class="btn sm" type="submit">Save</button>
+          <button type="submit" style="display:none" aria-hidden="true"></button>
         </form>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <span class="mut" data-status>status: <b class={`st-${t.status}`}>{t.status}</b>{t.error ? ` — ${t.error}` : ''}</span>
@@ -85,9 +85,9 @@ const { results: tracks } = await env.DB
 </div>
 
 <script>
-  import { autosaveOnBlur, dragReorder, presign, putFile, uploadCover, uploadFlac } from '../../../lib/admin-client';
+  import { autosave, dragReorder, presign, putFile, uploadCover, uploadFlac } from '../../../lib/admin-client';
 
-  autosaveOnBlur('.trk-form, #album-edit');
+  autosave('.trk-form, #album-edit');
 
   dragReorder({
     endpoint: '/api/admin/tracks/reorder',

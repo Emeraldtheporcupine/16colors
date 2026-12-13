@@ -30,18 +30,18 @@ if (!system) return Astro.redirect('/admin');
       <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
         <input type="file" accept="image/*" style="display:none" id="cover-file">
         <button class="btn sm" type="button" id="cover-btn">{system.cover_key ? 'Replace cover' : 'Upload cover'}</button>
-        <button class="btn" type="submit">Save</button>
+        <button type="submit" style="display:none" aria-hidden="true"></button>
         <button class="btn sm y" type="button" id="sys-delete">Delete</button>
       </div>
     </form>
-    <p class="mut" id="sys-msg">/system/{system.slug}{system.cover_key ? ' · cover set' : ''} · cover art: square PNG/JPG, 512×512 recommended</p>
+    <p class="mut" id="sys-msg">/system/{system.slug}{system.cover_key ? ' · cover set' : ''} · fields save automatically</p>
   </section>
 </div>
 
 <script>
-  import { autosaveOnBlur, uploadCover } from '../../../lib/admin-client';
+  import { autosave, uploadCover } from '../../../lib/admin-client';
 
-  autosaveOnBlur('#sys-edit');
+  autosave('#sys-edit');
 
   const systemId = Number(document.getElementById('sys-edit')!.dataset.systemId);
   const msg = document.getElementById('sys-msg')!;
