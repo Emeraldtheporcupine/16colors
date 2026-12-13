@@ -41,6 +41,8 @@ export function uploadFlac(btn: HTMLButtonElement, input: HTMLInputElement, trac
     try {
       btn.disabled = true;
       btn.textContent = 'SIGNING…';
+      const statusEl = btn.closest('.tr')?.querySelector('[data-status]');
+      if (statusEl) statusEl.innerHTML = 'status: <b>processing</b>';
       const { url } = await presign({ kind: 'flac', trackId });
       btn.textContent = 'UPLOADING…';
       await putFile(url, file);

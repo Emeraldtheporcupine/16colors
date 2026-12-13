@@ -58,7 +58,7 @@ const { results: tracks } = await env.DB
           <button class="btn sm" type="submit">Save</button>
         </form>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <span class="mut">status: <b class={`st-${t.status}`}>{t.status}</b>{t.error ? ` — ${t.error}` : ''}</span>
+          <span class="mut" data-status>status: <b class={`st-${t.status}`}>{t.status}</b>{t.error ? ` — ${t.error}` : ''}</span>
           <input type="file" accept=".flac,audio/flac" style="display:none" data-file-for={t.id}>
           <button class="btn sm y" type="button" data-upload={t.id}>{t.status === 'ready' ? 'Replace FLAC' : 'Upload FLAC'}</button>
           <button class="btn sm" type="button" data-del-track={t.id}>Delete</button>
