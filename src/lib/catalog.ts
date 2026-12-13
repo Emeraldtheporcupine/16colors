@@ -1,14 +1,14 @@
 import type { Album, System, Track } from './types';
 
-export async function listSystems(db: D1Database): Promise<System[]> {
+export async function listSystems(db: D1Database, includeArchived = false): Promise<System[]> {
   const { results } = await db
-    .prepare('SELECT * FROM systems ORDER BY sort_order')
+    .prepare(`SELECT * FROM systems ${includeArchived ? '' : 'WHERE is_archived = 0'} ORDER BY sort_order`)
     .all<System>();
   return results;
 }
 
 export async function getSystem(db: D1Database, slug: string): Promise<System | null> {
-  return db.prepare('SELECT * FROM systems WHERE slug = ?').bind(slug).first<System>();
+  return db.prepare('SELECT * FROM systems WHERE slug = ? AND is_archived = 0').bind(slug).first<System>();
 }
 
 export async function listAlbums(db: D1Database, systemSlug?: string): Promise<Album[]> {
@@ -16,7 +16,7 @@ export async function listAlbums(db: D1Database, systemSlug?: string): Promise<A
     SELECT a.*, s.slug AS system_slug, s.name AS system_name,
            (SELECT COUNT(*) FROM tracks t WHERE t.album_id = a.id AND t.status = 'ready') AS track_count
     FROM albums a JOIN systems s ON s.id = a.system_id
-    WHERE a.is_published = 1 ${systemSlug ? 'AND s.slug = ?' : ''}
+    WHERE a.is_published = 1 AND s.is_archived = 0 ${systemSlug ? 'AND s.slug = ?' : ''}
     ORDER BY a.created_at DESC`;
   const stmt = db.prepare(sql);
   const { results } = await (systemSlug ? stmt.bind(systemSlug) : stmt).all<Album>();

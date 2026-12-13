@@ -3,7 +3,9 @@ export interface System {
   slug: string;
   name: string;
   tagline: string;
+  cover_key: string | null;
   cover_class: string;
+  is_archived: number;
   sort_order: number;
 }
 

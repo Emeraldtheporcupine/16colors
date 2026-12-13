@@ -7,6 +7,7 @@ const Body = z.object({
   kind: z.enum(['flac', 'cover']),
   trackId: z.number().int().positive().optional(),
   albumId: z.number().int().positive().optional(),
+  systemId: z.number().int().positive().optional(),
 });
 
 /**
@@ -25,8 +26,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (parsed.data.kind === 'flac') {
     if (!parsed.data.trackId) return json({ error: 'trackId required' }, 400);
     key = `incoming/${parsed.data.trackId}.flac`;
+  } else if (parsed.data.systemId) {
+    key = `covers/system-${parsed.data.systemId}.png`;
   } else {
-    if (!parsed.data.albumId) return json({ error: 'albumId required' }, 400);
+    if (!parsed.data.albumId) return json({ error: 'albumId or systemId required' }, 400);
     key = `covers/${parsed.data.albumId}.png`;
   }
 

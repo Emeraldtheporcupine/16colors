@@ -1,10 +1,10 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { json, requireAdmin } from '../../../lib/auth';
+import { uniqueSlug } from '../../../lib/slug';
 
 const AlbumIn = z.object({
   system_id: z.number().int().positive(),
-  slug: z.string().regex(/^[a-z0-9-]+$/, 'slug: lowercase letters, numbers, dashes'),
   title: z.string().min(1),
   description: z.string().default(''),
   price_cents: z.number().int().min(0),
@@ -24,14 +24,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const d = parsed.data;
 
   try {
+    const slug = await uniqueSlug(env.DB, 'albums', d.title);
     const res = await env.DB
       .prepare(
         `INSERT INTO albums (system_id, slug, title, description, price_cents, cover_class, cover_key, is_published, kind)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      .bind(d.system_id, d.slug, d.title, d.description, d.price_cents, d.cover_class, d.cover_key ?? null, d.is_published ? 1 : 0, d.kind)
+      .bind(d.system_id, slug, d.title, d.description, d.price_cents, d.cover_class, d.cover_key ?? null, d.is_published ? 1 : 0, d.kind)
       .run();
-    return json({ id: Number(res.meta.last_row_id) }, 201);
+    return json({ id: Number(res.meta.last_row_id), slug }, 201);
   } catch (e) {
     return json({ error: String((e as Error).message) }, 400);
   }

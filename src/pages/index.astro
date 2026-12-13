@@ -27,7 +27,7 @@ const systems = await listSystems(env.DB);
   <div class="grid">
     {systems.map((s) => (
       <a class="card" href={`/system/${s.slug}`}>
-        <Cover label={s.name} coverClass={s.cover_class} />
+        <Cover label={s.name} coverKey={s.cover_key} coverClass={s.cover_class} />
         <div class="h" style="font-size:14px">{s.name}</div>
         <div class="mut">{s.tagline}</div>
       </a>

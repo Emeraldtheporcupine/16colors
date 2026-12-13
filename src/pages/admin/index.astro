@@ -7,7 +7,7 @@ const user = Astro.locals.user;
 if (!user?.is_admin) return new Response('Forbidden', { status: 403 });
 
 const env = Astro.locals.runtime.env;
-const systems = await listSystems(env.DB);
+const systems = await listSystems(env.DB, true);
 const { results: albums } = await env.DB
   .prepare('SELECT a.*, s.name AS system_name FROM albums a JOIN systems s ON s.id = a.system_id ORDER BY a.created_at DESC')
   .all<any>();
@@ -28,15 +28,43 @@ for (const t of tracks) {
   <h1 class="h" style="font-size:24px;color:var(--orange);margin-bottom:24px">Admin</h1>
 
   <section class="card" style="margin-bottom:32px">
+    <h2 class="h" style="font-size:14px;color:var(--cyan);margin-bottom:16px">Systems</h2>
+    {systems.map((s) => (
+      <form class="sys-form" data-system={s.id} style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px">
+        <label class="f" style="margin:0;min-width:150px"><span>Name</span><input name="name" class="in" value={s.name} required></label>
+        <label class="f" style="margin:0;flex:1;min-width:180px"><span>Description</span><input name="tagline" class="in" value={s.tagline} placeholder="8-bit classics"></label>
+        <label class="f" style="margin:0"><span>Tile color</span>
+          <select name="cover_class" class="in">
+            {['c1','c2','c3','c4','c5','c6'].map((c) => <option value={c} selected={s.cover_class === c}>{c}</option>)}
+          </select>
+        </label>
+        <input type="file" accept="image/*" style="display:none" data-cover-for={s.id}>
+        <button class="btn sm" type="button" data-cover-upload={s.id}>{s.cover_key ? 'Replace cover' : 'Upload cover'}</button>
+        <button class="btn sm" type="submit">Save</button>
+        <button class="btn sm y" type="button" data-sys-archive={s.id}>{s.is_archived ? 'Unarchive' : 'Archive'}</button>
+        <div class="mut" style="width:100%">
+          /system/{s.slug}{s.is_archived ? ' · archived (hidden from store)' : ''}{s.cover_key ? ' · cover set' : ''}
+          <span data-sys-msg={s.id}></span>
+        </div>
+      </form>
+    ))}
+    <form id="sys-new" style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;border-top:1px solid var(--ink);padding-top:12px">
+      <label class="f" style="margin:0;min-width:150px"><span>Name</span><input name="name" class="in" required placeholder="Game Boy Advance"></label>
+      <label class="f" style="margin:0;flex:1;min-width:180px"><span>Description</span><input name="tagline" class="in" placeholder="32-bit handheld era"></label>
+      <button class="btn sm" type="submit">Add system</button>
+    </form>
+    <p class="mut" id="sys-msg">Cover art: square PNG/JPG, 512×512 recommended (shown as a small tile).</p>
+  </section>
+
+  <section class="card" style="margin-bottom:32px">
     <h2 class="h" style="font-size:14px;color:var(--cyan);margin-bottom:16px">New album</h2>
     <form id="album-form" style="display:grid;gap:0 16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
       <label class="f"><span>System</span>
         <select name="system_id" class="in" required>
-          {systems.map((s) => <option value={s.id}>{s.name}</option>)}
+          {systems.filter((s) => !s.is_archived).map((s) => <option value={s.id}>{s.name}</option>)}
         </select>
       </label>
       <label class="f"><span>Title</span><input name="title" class="in" required placeholder="Castle Crawl"></label>
-      <label class="f"><span>Slug</span><input name="slug" class="in" required placeholder="castle-crawl" pattern="[a-z0-9-]+"></label>
       <label class="f"><span>Album price (USD)</span><input name="price" class="in" required type="number" min="0" step="0.01" value="7.99"></label>
       <label class="f"><span>Tile color</span>
         <select name="cover_class" class="in">
@@ -95,6 +123,81 @@ for (const t of tracks) {
 </div>
 
 <script>
+  // --- systems ---
+  document.getElementById('sys-new')!.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target as HTMLFormElement;
+    const fd = new FormData(f);
+    const res = await fetch('/api/admin/systems', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: String(fd.get('name')), tagline: String(fd.get('tagline') ?? '') }),
+    });
+    const data = (await res.json()) as any;
+    document.getElementById('sys-msg')!.textContent = res.ok ? 'System added — reloading…' : `Error: ${data.error}`;
+    if (res.ok) setTimeout(() => location.reload(), 800);
+  });
+
+  document.addEventListener('submit', async (e) => {
+    const f = (e.target as HTMLFormElement).closest('.sys-form') as HTMLFormElement | null;
+    if (!f) return;
+    e.preventDefault();
+    const fd = new FormData(f);
+    const res = await fetch(`/api/admin/systems/${f.dataset.system}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: String(fd.get('name')),
+        tagline: String(fd.get('tagline') ?? ''),
+        cover_class: String(fd.get('cover_class')),
+      }),
+    });
+    const msg = f.querySelector(`[data-sys-msg]`)!;
+    msg.textContent = res.ok ? ' — saved' : ` — error: ${((await res.json()) as any).error}`;
+  });
+
+  document.addEventListener('click', async (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-sys-archive]');
+    if (!btn) return;
+    const archived = btn.textContent === 'Archive';
+    const res = await fetch(`/api/admin/systems/${btn.dataset.sysArchive}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ is_archived: archived }),
+    });
+    if (res.ok) location.reload(); else alert(((await res.json()) as any).error);
+  });
+
+  document.addEventListener('click', async (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-cover-upload]');
+    if (!btn) return;
+    const systemId = Number(btn.dataset.coverUpload);
+    const input = document.querySelector<HTMLInputElement>(`[data-cover-for="${systemId}"]`)!;
+    input.click();
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      try {
+        btn.disabled = true;
+        btn.textContent = 'SIGNING…';
+        const { url, key } = (await (await fetch('/api/admin/upload-url', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ kind: 'cover', systemId }),
+        })).json()) as any;
+        btn.textContent = 'UPLOADING…';
+        const put = await fetch(url, { method: 'PUT', body: file, headers: { 'content-type': file.type } });
+        if (!put.ok) throw new Error(`R2 PUT ${put.status}`);
+        await fetch(`/api/admin/systems/${systemId}`, {
+          method: 'PUT', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ cover_key: key }),
+        });
+        btn.textContent = 'DONE';
+        setTimeout(() => location.reload(), 800);
+      } catch (err) {
+        btn.textContent = 'FAILED — retry?';
+        btn.disabled = false;
+        alert((err as Error).message);
+      }
+    };
+  });
+
   // --- new album ---
   document.getElementById('album-form')!.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -104,7 +207,6 @@ for (const t of tracks) {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         system_id: Number(fd.get('system_id')),
-        slug: String(fd.get('slug')),
         title: String(fd.get('title')),
         description: String(fd.get('description') ?? ''),
         price_cents: Math.round(Number(fd.get('price')) * 100),
