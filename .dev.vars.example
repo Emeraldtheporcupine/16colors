@@ -19,5 +19,10 @@ JOB_CALLBACK_SECRET=
 
 # GitHub PAT (repo scope) used by the Worker to trigger repository_dispatch.
 GH_TOKEN=
+
+# Optional checkout gate: while set, /api/checkout requires ?gate=<this value>.
+# Share https://16colors.com/cart?gate=<value> for test purchases.
+# Leave EMPTY (or unset) in production when Stripe goes live.
+CHECKOUT_GATE=
 # Set in wrangler.jsonc vars too if repo ever changes:
 GH_REPO=Emeraldtheporcupine/16colors

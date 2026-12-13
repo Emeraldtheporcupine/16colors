@@ -15,6 +15,7 @@ interface Env {
   R2_SECRET_ACCESS_KEY: string;
   JOB_CALLBACK_SECRET: string;
   GH_TOKEN: string;
+  CHECKOUT_GATE: string;
 }
 
 type Runtime = import('@astrojs/cloudflare').Runtime<Env>;

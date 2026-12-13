@@ -13,8 +13,9 @@ const user = Astro.locals.user;
   <div id="cart-actions" style="display:none;margin-top:24px">
     <p style="font-size:26px">Total: <span class="price" id="cart-total">$0.00</span></p>
     {user
-      ? <button class="btn" id="checkout-btn">Checkout</button>
-      : <a class="btn" href="/login?next=/cart">Sign in to checkout</a>}
+      ? <button class="btn" id="checkout-btn" style="display:none">Checkout</button>
+      : <a class="btn" href="/login?next=/cart" id="signin-btn" style="display:none">Sign in to checkout</a>}
+    <p class="mut" id="gate-msg" style="display:none">Checkout opens soon — browse and preview in the meantime.</p>
     <button class="btn r" id="clear-btn">Clear</button>
   </div>
 </div>
@@ -26,6 +27,26 @@ const user = Astro.locals.user;
   const empty = document.getElementById('cart-empty')!;
   const actions = document.getElementById('cart-actions')!;
   const totalEl = document.getElementById('cart-total')!;
+
+  // Checkout gate: ?gate=xxx in the URL enables checkout for this session.
+  const gateParam = new URLSearchParams(location.search).get('gate');
+  if (gateParam) sessionStorage.setItem('s16_gate', gateParam);
+  const gate = sessionStorage.getItem('s16_gate');
+  const checkoutBtn = document.getElementById('checkout-btn');
+  const signinBtn = document.getElementById('signin-btn');
+  const gateMsg = document.getElementById('gate-msg')!;
+  function gateUI() {
+    if (gate) {
+      if (checkoutBtn) checkoutBtn.style.display = '';
+      if (signinBtn) signinBtn.style.display = '';
+      gateMsg.style.display = 'none';
+    } else {
+      if (checkoutBtn) checkoutBtn.style.display = 'none';
+      if (signinBtn) signinBtn.style.display = 'none';
+      gateMsg.style.display = '';
+    }
+  }
+  gateUI();
 
   async function render() {
     const items = getCart();
@@ -73,7 +94,7 @@ const user = Astro.locals.user;
     btn.disabled = true;
     btn.textContent = '...';
     try {
-      const res = await fetch('/api/checkout', {
+      const res = await fetch(`/api/checkout?gate=${encodeURIComponent(gate ?? '')}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ items: getCart() }),

@@ -68,8 +68,13 @@ Workers & Pages → sixteen-colors → Settings → Variables and Secrets →
 add as **secrets** (they exist after the first CI deploy; or create the Worker
 manually first):
 
-- `STRIPE_SECRET_KEY`
-- `STRIPE_WEBHOOK_SECRET`
+- `STRIPE_SECRET_KEY` — a **restricted key** is enough: grant
+  *Checkout → Checkout Sessions → Write* only (test-mode key while testing)
+- `STRIPE_WEBHOOK_SECRET` — from the webhook endpoint (**Snapshot** payload
+  style, event `checkout.session.completed`)
+- `CHECKOUT_GATE` — optional pre-launch gate: while set, checkout only works
+  via `https://16colors.com/cart?gate=<value>` (visitors without the flag see
+  "checkout opens soon"). Unset it when Stripe goes live.
 - `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID`
 - `JOB_CALLBACK_SECRET` — any random string (e.g. `openssl rand -hex 32`)
 - `GH_TOKEN` — a GitHub PAT with `repo` scope (used to dispatch the transcode workflow)

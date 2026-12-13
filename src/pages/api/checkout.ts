@@ -14,8 +14,13 @@ const Body = z.object({
  * Creates an order + Stripe Checkout Session from the client's cart.
  * Prices always come from D1 — the client never sets them.
  */
-export const POST: APIRoute = async ({ request, locals }) => {
+export const POST: APIRoute = async ({ request, locals, url }) => {
   const env = locals.runtime.env;
+  // Checkout gate: while CHECKOUT_GATE is set, only requests carrying
+  // ?gate=<value> may create sessions. Unset it entirely when live.
+  if (env.CHECKOUT_GATE && url.searchParams.get('gate') !== env.CHECKOUT_GATE) {
+    return json({ error: 'checkout not open yet' }, 403);
+  }
   const user = await requireUser(request, env);
   if (user instanceof Response) return user;
 
