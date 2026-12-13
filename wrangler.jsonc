@@ -22,7 +22,7 @@
   ],
   "vars": {
     "SITE_URL": "http://localhost:4321",
-    "GOOGLE_CLIENT_ID": "",
+    "GOOGLE_CLIENT_ID": "659567628589-l2gr8h6qthv3fbq3h30mi22or14t3b5v.apps.googleusercontent.com",
     "GH_REPO": "Emeraldtheporcupine/16colors",
     "R2_ACCOUNT_ID": "c7f7fb214a9b106636c15766d12caa94"
   }
