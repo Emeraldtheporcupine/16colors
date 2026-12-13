@@ -1,15 +1,13 @@
-{
-  "CORSRules": [
-    {
-      "AllowedOrigins": [
-        "https://sixteen-colors.eli-c7f.workers.dev",
-        "https://16colors.com",
-        "http://localhost:4321"
-      ],
-      "AllowedMethods": ["PUT"],
-      "AllowedHeaders": ["*"],
-      "ExposeHeaders": ["ETag"],
-      "MaxAgeSeconds": 3000
-    }
-  ]
-}
+[
+  {
+    "AllowedOrigins": [
+      "https://sixteen-colors.eli-c7f.workers.dev",
+      "https://16colors.com",
+      "http://localhost:4321"
+    ],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3000
+  }
+]
