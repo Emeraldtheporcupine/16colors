@@ -39,7 +39,9 @@ if (!system) return Astro.redirect('/admin');
 </div>
 
 <script>
-  import { uploadCover } from '../../../lib/admin-client';
+  import { autosaveOnBlur, uploadCover } from '../../../lib/admin-client';
+
+  autosaveOnBlur('#sys-edit');
 
   const systemId = Number(document.getElementById('sys-edit')!.dataset.systemId);
   const msg = document.getElementById('sys-msg')!;

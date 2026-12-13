@@ -85,7 +85,9 @@ const { results: tracks } = await env.DB
 </div>
 
 <script>
-  import { dragReorder, presign, putFile, uploadCover, uploadFlac } from '../../../lib/admin-client';
+  import { autosaveOnBlur, dragReorder, presign, putFile, uploadCover, uploadFlac } from '../../../lib/admin-client';
+
+  autosaveOnBlur('.trk-form, #album-edit');
 
   dragReorder({
     endpoint: '/api/admin/tracks/reorder',

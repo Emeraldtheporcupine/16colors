@@ -33,6 +33,15 @@ export async function pollJob(jobId: number, btn: HTMLButtonElement): Promise<vo
   }
 }
 
+/** Submit the enclosing edit-form when a field loses focus. */
+export function autosaveOnBlur(formSel: string): void {
+  document.addEventListener('focusout', (e) => {
+    const el = e.target as HTMLElement;
+    const form = el.closest?.(formSel);
+    if (form && el.matches('input, select, textarea')) (form as HTMLFormElement).requestSubmit();
+  });
+}
+
 /**
  * Grip-drag reordering for rows marked with a .grip handle and data-rid.
  * On drop, posts the new id order to the endpoint.

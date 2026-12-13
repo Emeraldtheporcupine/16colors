@@ -41,8 +41,7 @@ const user = Astro.locals.user;
   <a class="logo" href="/"><img src="/logo-words.png" alt="16 Colors" width="509" height="76"></a>
   <div class="ramp" aria-hidden="true"></div>
   <nav class="r" aria-label="Main">
-    <a class="l" href="/#systems">Systems</a>
-    <a class="l" href="/new">New</a>
+    <a class="l" href="/">Home</a>
     <a class="l" href="/library">Library</a>
     {user
       ? <a class="l" href="/library" title={user.email}>{user.name?.split(' ')[0] || 'Account'}</a>
