@@ -7,6 +7,8 @@ interface Props {
   description?: string;
 }
 const { title = '16 Colors', description = 'Original songs composed with retro system limitations in mind. Every purchase includes a commercial-use license.' } = Astro.props;
+const url = new URL(Astro.request.url);
+const canonical = `${url.origin}${url.pathname}`;
 const user = Astro.locals.user;
 ---
 <!DOCTYPE html>
@@ -16,6 +18,13 @@ const user = Astro.locals.user;
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content={description}>
+<link rel="canonical" href={canonical}>
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+<meta property="og:type" content="website">
+<meta property="og:url" content={canonical}>
+<meta property="og:image" content={`${url.origin}/cart.png`}>
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="/favicon.png" type="image/png" sizes="32x32">
 <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16">
 <link rel="preconnect" href="https://fonts.googleapis.com">

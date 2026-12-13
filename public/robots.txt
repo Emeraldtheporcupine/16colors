@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /cart
+Disallow: /checkout
+Disallow: /library
+Disallow: /login
+
+Sitemap: https://16colors.com/sitemap.xml
