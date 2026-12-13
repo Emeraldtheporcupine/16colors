@@ -34,6 +34,7 @@ export async function createCheckoutSession(
     body.set(`line_items[${i}][price_data][currency]`, 'usd');
     body.set(`line_items[${i}][price_data][unit_amount]`, String(it.unitAmountCents));
     body.set(`line_items[${i}][price_data][product_data][name]`, it.name);
+    body.set(`line_items[${i}][price_data][product_data][tax_code]`, 'txcd_10000000');
   });
 
   const res = await fetch(`${API}/checkout/sessions`, {
