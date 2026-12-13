@@ -6,6 +6,7 @@ interface Env {
   BUCKET: R2Bucket;
   ASSETS: Fetcher;
   SITE_URL?: string;
+  WORKER_ORIGIN?: string;
   GOOGLE_CLIENT_ID: string;
   GH_REPO: string;
   R2_ACCOUNT_ID: string;

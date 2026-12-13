@@ -43,7 +43,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
         job_id: jobId,
         track_id: trackId,
         r2_key: `incoming/${trackId}.flac`,
-        callback_url: `${env.SITE_URL || new URL(request.url).origin}/api/admin/jobs/complete`,
+        callback_url: `${env.WORKER_ORIGIN || env.SITE_URL || new URL(request.url).origin}/api/admin/jobs/complete`,
         job_token: token,
       },
     }),
