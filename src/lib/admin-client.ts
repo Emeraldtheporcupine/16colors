@@ -69,8 +69,10 @@ export function dragReorder(opts: {
     if (!row || row === dragRow) return;
     e.preventDefault();
     const rect = row.getBoundingClientRect();
-    if (e.clientY < rect.top + rect.height / 2) row.before(dragRow);
-    else row.after(dragRow);
+    const parent = row.parentNode;
+    if (!parent) return;
+    if (e.clientY < rect.top + rect.height / 2) parent.insertBefore(dragRow, row);
+    else parent.insertBefore(dragRow, row.nextSibling);
     for (const r of rows()) r.classList.remove('drop-before', 'drop-after');
     const ids = rows().map((r) => Number(r.dataset.rid));
     const res = await fetch(opts.endpoint, {

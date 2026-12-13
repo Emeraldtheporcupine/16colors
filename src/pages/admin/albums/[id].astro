@@ -86,7 +86,7 @@ const { results: tracks } = await env.DB
   dragReorder({
     endpoint: '/api/admin/tracks/reorder',
     payload: (ids) => ({ album_id: albumId, ids }),
-    after: (ids) => {
+    after: () => {
       document.querySelectorAll<HTMLElement>('.trk-form').forEach((f, i) => {
         (f.querySelector('[name=track_no]') as HTMLInputElement).value = String(i + 1);
       });
