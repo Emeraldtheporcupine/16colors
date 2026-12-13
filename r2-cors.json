@@ -5,6 +5,7 @@
         "origins": [
           "https://sixteen-colors.eli-c7f.workers.dev",
           "https://16colors.com",
+          "https://www.16colors.com",
           "http://localhost:4321"
         ],
         "methods": ["PUT"],
