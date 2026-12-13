@@ -59,7 +59,7 @@ const { results: jobs } = await env.DB
     <form id="album-form" style="display:grid;gap:0 16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));border-top:1px solid var(--ink);padding-top:12px;margin-top:12px">
       <label class="f"><span>System</span>
         <select name="system_id" class="in" required>
-          {systems.filter((s) => !s.is_archived).map((s) => <option value={s.id}>{s.name}</option>)}
+          {systems.map((s) => <option value={s.id}>{s.name}{s.is_archived ? ' (archived)' : ''}</option>)}
         </select>
       </label>
       <label class="f"><span>Title</span><input name="title" class="in" required placeholder="Castle Crawl"></label>
