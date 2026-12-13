@@ -19,7 +19,7 @@ npm run dev            # astro dev (local D1/R2 via platform proxy)
 npm run build          # -> dist/_worker.js + assets
 npm run preview        # wrangler dev on the built worker
 npm run deploy         # build + wrangler deploy
-npm run db:seed:local  # local schema + seed catalog
+npm run db:migrate:local  # local schema (all migrations)
 npm run check          # astro check + tsc
 ```
 
@@ -33,8 +33,7 @@ src/
                           /library, /login, /checkout/*, /admin, /api/*
   lib/                    auth, catalog, stripe, r2, types, cart, player
   styles/pixel.css        Sweetie-16 design system
-migrations/0001_init.sql  D1 schema
-seed.sql                  mockup demo catalog
+migrations/               D1 schema (applied by scripts/migrate.sh)
 docs/setup.md             account/key provisioning checklist
 ```
 

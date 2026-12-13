@@ -10,9 +10,7 @@
     "deploy": "astro build && wrangler deploy",
     "check": "astro check && tsc --noEmit",
     "db:migrate:local": "sh scripts/migrate.sh --local",
-    "db:migrate": "sh scripts/migrate.sh --remote",
-    "db:seed:local": "npm run db:migrate:local && wrangler d1 execute 16_colors --local --file seed.sql",
-    "db:seed": "npm run db:migrate && wrangler d1 execute 16_colors --remote --file seed.sql"
+    "db:migrate": "sh scripts/migrate.sh --remote"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^12.6.0",

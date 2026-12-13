@@ -117,10 +117,8 @@ current registrar and add the record it gives you). Then turn GitHub Pages off
 
 ```sh
 cp .dev.vars.example .dev.vars   # fill in
-npm run db:seed:local            # one-time local schema + seed catalog
+npm run db:migrate:local         # one-time local schema
 npm run dev                      # astro dev — real local D1/R2 via platform proxy
 npm run preview                  # wrangler dev on the built worker
 npm run deploy                   # manual deploy (needs wrangler login / API token)
 ```
-
-Seed previews play `/sample-preview.mp3` (bundled) until real previews exist in R2.

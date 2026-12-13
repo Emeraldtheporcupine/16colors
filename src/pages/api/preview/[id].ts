@@ -2,7 +2,6 @@ import type { APIRoute } from 'astro';
 
 /**
  * Public: streams a track's 15s preview MP3 from the private R2 bucket.
- * Falls back to a bundled sample when the seed key 'sample/preview.mp3' isn't in R2 yet (dev).
  */
 export const GET: APIRoute = async ({ params, locals }) => {
   const env = locals.runtime.env;
@@ -20,9 +19,6 @@ export const GET: APIRoute = async ({ params, locals }) => {
         'cache-control': 'public, max-age=3600',
       },
     });
-  }
-  if (track.preview_key.startsWith('sample/')) {
-    return new Response(null, { status: 302, headers: { location: '/sample-preview.mp3' } });
   }
   return new Response('not found', { status: 404 });
 };
