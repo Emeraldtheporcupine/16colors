@@ -26,7 +26,7 @@ const { results: tracks } = await env.DB
     <form id="album-edit" data-album-id={album.id} style="display:grid;gap:0 16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
       <label class="f"><span>System</span>
         <select name="system_id" class="in" required>
-          {systems.map((s) => <option value={s.id} selected={s.id === album.system_id}>{s.name}{s.is_archived ? ' (archived)' : ''}</option>)}
+          {systems.map((s) => <option value={s.id} selected={s.id === album.system_id}>{s.name}{s.is_archived ? ' (draft)' : ''}</option>)}
         </select>
       </label>
       <label class="f"><span>Title</span><input name="title" class="in" required value={album.title}></label>

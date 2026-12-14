@@ -30,7 +30,7 @@ const { results: jobs } = await env.DB
         <span class="grip" draggable="true" title="Drag to reorder">⇅</span>
         <div class="n">
           {s.name}
-          <div class="mut">/system/{s.slug}{s.cover_key ? ' · cover set' : ''}{s.is_archived ? ' · archived' : ''}</div>
+          <div class="mut">/system/{s.slug}{s.cover_key ? ' · cover set' : ''}{s.is_archived ? ' · draft' : ''}</div>
         </div>
         <a class="btn sm" href={`/admin/systems/${s.id}`}>Edit</a>
       </div>
@@ -60,7 +60,7 @@ const { results: jobs } = await env.DB
     <form id="album-form" style="display:grid;gap:0 16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));border-top:1px solid var(--ink);padding-top:12px;margin-top:12px">
       <label class="f"><span>System</span>
         <select name="system_id" class="in" required>
-          {systems.map((s) => <option value={s.id}>{s.name}{s.is_archived ? ' (archived)' : ''}</option>)}
+          {systems.map((s) => <option value={s.id}>{s.name}{s.is_archived ? ' (draft)' : ''}</option>)}
         </select>
       </label>
       <label class="f"><span>Title</span><input name="title" class="in" required placeholder="Castle Crawl"></label>

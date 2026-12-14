@@ -26,7 +26,12 @@ if (!system) return Astro.redirect('/admin');
         </select>
       </label>
       <label class="f"><span>Sort order</span><input name="sort_order" class="in" type="number" value={system.sort_order}></label>
-      <label class="f" style="align-self:end"><span>&nbsp;</span><span><input type="checkbox" name="is_archived" checked={!!system.is_archived}> archived (hidden from store)</span></label>
+      <label class="f"><span>Status</span>
+        <select name="status" class="in">
+          <option value="draft" selected={!!system.is_archived}>draft (hidden)</option>
+          <option value="live" selected={!system.is_archived}>published</option>
+        </select>
+      </label>
       <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
         <input type="file" accept="image/*" style="display:none" id="cover-file">
         <button class="btn sm" type="button" id="cover-btn">{system.cover_key ? 'Replace cover' : 'Upload cover'}</button>
@@ -56,7 +61,7 @@ if (!system) return Astro.redirect('/admin');
         tagline: String(fd.get('tagline') ?? ''),
         cover_class: String(fd.get('cover_class')),
         sort_order: Number(fd.get('sort_order')),
-        is_archived: fd.get('is_archived') === 'on',
+        is_archived: String(fd.get('status')) === 'draft',
       }),
     });
     msg.textContent = res.ok ? 'Saved.' : `Error: ${((await res.json()) as any).error}`;
