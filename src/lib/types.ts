@@ -20,6 +20,7 @@ export interface Album {
   cover_class: string;
   price_cents: number;
   is_published: number;
+  is_wip: number;
   kind: string;
   created_at: string;
   track_count?: number;

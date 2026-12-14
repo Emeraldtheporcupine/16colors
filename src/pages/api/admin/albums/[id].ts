@@ -9,6 +9,7 @@ const AlbumPatch = z.object({
   cover_class: z.string().regex(/^c[1-6]$/).optional(),
   cover_key: z.string().nullable().optional(),
   is_published: z.boolean().optional(),
+  is_wip: z.boolean().optional(),
   kind: z.enum(['game', 'theme']).optional(),
 });
 

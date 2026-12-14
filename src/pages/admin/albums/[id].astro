@@ -37,7 +37,13 @@ const { results: tracks } = await env.DB
         </select>
       </label>
       <label class="f" style="grid-column:1/-1"><span>Description</span><input name="description" class="in" value={album.description}></label>
-      <label class="f" style="align-self:end"><span>&nbsp;</span><span><input type="checkbox" name="is_published" checked={!!album.is_published}> published</span></label>
+      <label class="f"><span>Status</span>
+        <select name="status" class="in">
+          <option value="draft" selected={!album.is_published}>draft (hidden)</option>
+          <option value="wip" selected={!!album.is_published && !!album.is_wip}>work in progress</option>
+          <option value="live" selected={!!album.is_published && !album.is_wip}>published</option>
+        </select>
+      </label>
       <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
         <input type="file" accept="image/*" style="display:none" id="cover-file">
         <button class="btn sm" type="button" id="cover-btn">{album.cover_key ? 'Replace cover' : 'Upload cover'}</button>
@@ -196,7 +202,8 @@ const { results: tracks } = await env.DB
         title: String(fd.get('title')),
         description: String(fd.get('description') ?? ''),
         cover_class: String(fd.get('cover_class')),
-        is_published: fd.get('is_published') === 'on',
+        is_published: String(fd.get('status')) !== 'draft',
+        is_wip: String(fd.get('status')) === 'wip',
       }),
     });
     albumMsg.textContent = res.ok ? 'Saved.' : `Error: ${((await res.json()) as any).error}`;

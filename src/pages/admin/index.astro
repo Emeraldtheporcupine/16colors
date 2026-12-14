@@ -50,7 +50,7 @@ const { results: jobs } = await env.DB
       <div class="tr">
         <div class="n">
           {a.title}
-          <div class="mut">{a.system_name} · {cents(a.price_cents)} · {a.is_published ? 'published' : 'draft'} · {a.track_count} track{a.track_count === 1 ? '' : 's'}</div>
+          <div class="mut">{a.system_name} · {cents(a.price_cents)} · {a.is_published ? (a.is_wip ? 'wip' : 'published') : 'draft'} · {a.track_count} track{a.track_count === 1 ? '' : 's'}</div>
         </div>
         <a class="btn sm" href={`/admin/albums/${a.id}`}>Edit</a>
         <a class="l mut" href={`/album/${a.slug}`} target="_blank">view ↗</a>
@@ -71,7 +71,13 @@ const { results: jobs } = await env.DB
         </select>
       </label>
       <label class="f"><span>Description</span><input name="description" class="in" placeholder="Dark halls, boss fights…"></label>
-      <label class="f" style="align-self:end"><span>&nbsp;</span><span><input type="checkbox" name="is_published"> publish immediately</span></label>
+      <label class="f"><span>Status</span>
+        <select name="status" class="in">
+          <option value="draft">draft (hidden)</option>
+          <option value="wip">work in progress</option>
+          <option value="live">published</option>
+        </select>
+      </label>
       <div><button class="btn" type="submit">Create album</button></div>
     </form>
     <p class="mut" id="album-msg">Album price is auto-computed from song prices — sum of songs, minus $1 when 3+ songs.</p>
@@ -116,7 +122,8 @@ const { results: jobs } = await env.DB
         title: String(fd.get('title')),
         description: String(fd.get('description') ?? ''),
         cover_class: String(fd.get('cover_class')),
-        is_published: fd.get('is_published') === 'on',
+        is_published: String(fd.get('status')) !== 'draft',
+        is_wip: String(fd.get('status')) === 'wip',
         kind: 'game',
       }),
     });
