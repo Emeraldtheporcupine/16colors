@@ -33,11 +33,23 @@ export async function syncAlbumPrice(db: D1Database, albumId: number): Promise<v
     .prepare(
       `UPDATE albums SET price_cents = (
          SELECT MAX(0, COALESCE(SUM(price_cents), 0) - CASE WHEN COUNT(*) > 2 THEN 100 ELSE 0 END)
-         FROM tracks WHERE tracks.album_id = albums.id
+         FROM tracks WHERE tracks.album_id = albums.id AND tracks.status != 'archived'
        ) WHERE id = ?`
     )
     .bind(albumId)
     .run();
+}
+
+/** A published album freezes once a customer has bought it as a unit. */
+export async function albumLocked(db: D1Database, albumId: number): Promise<boolean> {
+  const row = await db
+    .prepare(
+      `SELECT 1 FROM order_items oi JOIN orders o ON o.id = oi.order_id
+       WHERE oi.item_type = 'album' AND oi.album_id = ? AND o.status = 'paid' LIMIT 1`
+    )
+    .bind(albumId)
+    .first();
+  return row !== null;
 }
 
 /** Newest purchasable tracks across the whole store, for the home page. */
@@ -122,8 +134,8 @@ export async function library(db: D1Database, userId: number): Promise<LibraryRo
   for (const r of results) {
     if (r.album_id && !r.track_id) {
       const { results: tracks } = await db
-        .prepare('SELECT id AS track_id, title FROM tracks WHERE album_id = ? AND status = ? ORDER BY track_no')
-        .bind(r.album_id, 'ready')
+        .prepare("SELECT id AS track_id, title FROM tracks WHERE album_id = ? AND status IN ('ready', 'archived') ORDER BY track_no")
+        .bind(r.album_id)
         .all<{ track_id: number; title: string }>();
       for (const t of tracks) {
         expanded.push({ ...r, track_id: t.track_id, title: t.title });

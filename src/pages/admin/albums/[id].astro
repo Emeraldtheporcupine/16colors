@@ -1,6 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import { cents } from '../../../lib/types';
+import { albumLocked } from '../../../lib/catalog';
 
 const user = Astro.locals.user;
 if (!user?.is_admin) return new Response('Forbidden', { status: 403 });
@@ -13,9 +14,10 @@ const { results: systems } = await env.DB
   .prepare('SELECT id, name, is_archived FROM systems ORDER BY sort_order')
   .all<any>();
 const { results: tracks } = await env.DB
-  .prepare('SELECT * FROM tracks WHERE album_id = ? ORDER BY track_no')
+  .prepare("SELECT * FROM tracks WHERE album_id = ? ORDER BY CASE WHEN status = 'archived' THEN 1 ELSE 0 END, track_no")
   .bind(id)
   .all<any>();
+const locked = await albumLocked(env.DB, id);
 ---
 <Base title={`Edit ${album.title} — Admin`}>
 <div class="wrap">
@@ -37,13 +39,15 @@ const { results: tracks } = await env.DB
         </select>
       </label>
       <label class="f" style="grid-column:1/-1"><span>Description</span><input name="description" class="in" value={album.description}></label>
-      <label class="f"><span>Status</span>
-        <select name="status" class="in">
-          <option value="draft" selected={!album.is_published}>draft (hidden)</option>
-          <option value="wip" selected={!!album.is_published && !!album.is_wip}>work in progress</option>
-          <option value="live" selected={!!album.is_published && !album.is_wip}>published</option>
-        </select>
-      </label>
+      {locked
+        ? <label class="f"><span>Status</span><span class="mut" style="align-self:end;padding:8px 0">published · locked (sold)</span></label>
+        : <label class="f"><span>Status</span>
+            <select name="status" class="in">
+              <option value="draft" selected={!album.is_published}>draft (hidden)</option>
+              <option value="wip" selected={!!album.is_published && !!album.is_wip}>work in progress</option>
+              <option value="live" selected={!!album.is_published && !album.is_wip}>published</option>
+            </select>
+          </label>}
       <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
         <input type="file" accept="image/*" style="display:none" id="cover-file">
         <button class="btn sm" type="button" id="cover-btn">{album.cover_key ? 'Replace cover' : 'Upload cover'}</button>
@@ -56,16 +60,18 @@ const { results: tracks } = await env.DB
 
   <section class="card">
     <h2 class="h" style="font-size:14px;color:var(--cyan);margin-bottom:16px">Tracks</h2>
-    <div id="dz" class="dropzone">
-      <b>DROP FLAC FILES HERE</b>
-      <div class="mut" style="margin-top:8px">one track per file · title comes from the filename · folders work too · fields save automatically</div>
-      <div class="mut" id="dz-status" style="margin-top:12px"></div>
-    </div>
+    {locked
+      ? <p class="mut" style="margin-bottom:16px">This album is locked — a customer bought it, so no new songs can be added. Existing songs can be re-uploaded or archived.</p>
+      : <div id="dz" class="dropzone">
+          <b>DROP FLAC FILES HERE</b>
+          <div class="mut" style="margin-top:8px">one track per file · title comes from the filename · folders work too · fields save automatically</div>
+          <div class="mut" id="dz-status" style="margin-top:12px"></div>
+        </div>}
     {tracks.map((t) => (
       <div class="tr" data-rid={t.id} style="flex-wrap:wrap;gap:12px">
         <span class="grip" draggable="true" title="Drag to reorder">⇅</span>
         <form class="trk-form" data-track={t.id} style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;flex:1;min-width:280px">
-          <span class="mut" data-ord style="align-self:center;width:32px;text-align:right;flex:none">{t.track_no}</span>
+          <span class="mut" data-ord style="align-self:center;width:32px;text-align:right;flex:none">{t.status === 'archived' ? '—' : t.track_no}</span>
           <label class="f" style="margin:0;flex:1;min-width:140px"><span>Title</span><input name="title" class="in" value={t.title} required></label>
           <label class="f" style="margin:0"><span>Price</span><input name="price" class="in" style="width:90px" type="number" min="0" step="0.01" value={(t.price_cents / 100).toFixed(2)}></label>
           <button type="submit" style="display:none" aria-hidden="true"></button>
@@ -74,6 +80,9 @@ const { results: tracks } = await env.DB
           <span class="mut" data-status>status: <b class={`st-${t.status}`}>{t.status}</b>{t.error ? ` — ${t.error}` : ''}</span>
           <input type="file" accept=".flac,audio/flac" style="display:none" data-file-for={t.id}>
           <button class="btn sm y" type="button" data-upload={t.id}>{t.status === 'ready' ? 'Replace FLAC' : 'Upload FLAC'}</button>
+          {(t.status === 'ready' || t.status === 'archived') && (
+            <button class="btn sm" type="button" data-arch-track={t.id}>{t.status === 'archived' ? 'Unarchive' : 'Archive'}</button>
+          )}
           <button class="btn sm" type="button" data-del-track={t.id}>Delete</button>
         </div>
         <div class="mut" style="width:100%" data-trk-msg={t.id}></div>
@@ -81,11 +90,11 @@ const { results: tracks } = await env.DB
     ))}
     {tracks.length === 0 && <p class="mut">No tracks yet.</p>}
 
-    <form id="track-new" data-album={album.id} style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;align-items:end;border-top:1px solid var(--ink);padding-top:12px">
+    {!locked && <form id="track-new" data-album={album.id} style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;align-items:end;border-top:1px solid var(--ink);padding-top:12px">
       <label class="f" style="margin:0;flex:1;min-width:160px"><span>Track title</span><input name="title" class="in" required placeholder="Dungeon Gate"></label>
       <label class="f" style="margin:0"><span>Price</span><input name="price" class="in" style="width:90px" type="number" min="0" step="0.01" value="0.99"></label>
       <button class="btn sm" type="submit">Add track</button>
-    </form>
+    </form>}
     <p class="mut" id="trk-msg"></p>
   </section>
 </div>
@@ -109,7 +118,7 @@ const { results: tracks } = await env.DB
   const albumMsg = document.getElementById('album-msg')!;
 
   // --- bulk FLAC drop zone ---
-  const dz = document.getElementById('dz')!;
+  const dz = document.getElementById('dz');
   const dzStatus = document.getElementById('dz-status')!;
   let dzBusy = false;
 
@@ -149,9 +158,9 @@ const { results: tracks } = await env.DB
     }
   }, 10000);
 
-  dz.addEventListener('dragover', (e) => { e.preventDefault(); if (!dzBusy) dz.classList.add('hover'); });
-  dz.addEventListener('dragleave', () => dz.classList.remove('hover'));
-  dz.addEventListener('drop', async (e) => {
+  dz?.addEventListener('dragover', (e) => { e.preventDefault(); if (!dzBusy) dz.classList.add('hover'); });
+  dz?.addEventListener('dragleave', () => dz.classList.remove('hover'));
+  dz?.addEventListener('drop', async (e) => {
     e.preventDefault();
     dz.classList.remove('hover');
     if (dzBusy || !e.dataTransfer) return;
@@ -244,6 +253,16 @@ const { results: tracks } = await env.DB
     uploadFlac(btn, document.querySelector<HTMLInputElement>(`[data-file-for="${trackId}"]`)!, trackId);
   });
 
+  // --- archive / unarchive track ---
+  document.addEventListener('click', async (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-arch-track]');
+    if (!btn) return;
+    const archiving = btn.textContent?.trim() === 'Archive';
+    if (archiving && !confirm('Archive this track? It leaves the store and the album price re-syncs — buyers keep their copy and downloads.')) return;
+    const res = await fetch(`/api/admin/tracks/${btn.dataset.archTrack}/archive`, { method: 'POST' });
+    if (res.ok) location.reload(); else alert(((await res.json()) as any).error);
+  });
+
   // --- delete track ---
   document.addEventListener('click', async (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-del-track]');
@@ -254,7 +273,7 @@ const { results: tracks } = await env.DB
   });
 
   // --- new track ---
-  document.getElementById('track-new')!.addEventListener('submit', async (e) => {
+  document.getElementById('track-new')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target as HTMLFormElement;
     const fd = new FormData(f);

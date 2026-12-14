@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { json, requireAdmin } from '../../../../lib/auth';
+import { albumLocked } from '../../../../lib/catalog';
 
 const AlbumPatch = z.object({
   system_id: z.number().int().positive().optional(),
@@ -20,6 +21,12 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
 
   const parsed = AlbumPatch.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) return json({ error: 'bad request' }, 400);
+
+  // Once a customer has bought the album, its status is frozen at published.
+  const d = parsed.data;
+  if ((d.is_published === false || d.is_wip === true) && (await albumLocked(env.DB, Number(params.id)))) {
+    return json({ error: 'album is locked — a customer bought it, so it must stay published' }, 400);
+  }
 
   const fields = Object.entries(parsed.data).filter(([, v]) => v !== undefined);
   if (!fields.length) return json({ error: 'nothing to update' }, 400);

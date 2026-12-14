@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { json, requireAdmin } from '../../../../lib/auth';
-import { syncAlbumPrice } from '../../../../lib/catalog';
+import { albumLocked, syncAlbumPrice } from '../../../../lib/catalog';
 
 const BulkIn = z.object({
   album_id: z.number().int().positive(),
@@ -19,6 +19,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   const album = await env.DB.prepare('SELECT id FROM albums WHERE id = ?').bind(album_id).first();
   if (!album) return json({ error: 'album not found' }, 404);
+  if (await albumLocked(env.DB, album_id)) {
+    return json({ error: 'album is locked — a customer bought it, so no new songs can be added' }, 400);
+  }
 
   const max = await env.DB
     .prepare('SELECT COALESCE(MAX(track_no), 0) m FROM tracks WHERE album_id = ?')
