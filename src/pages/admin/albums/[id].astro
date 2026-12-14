@@ -83,7 +83,9 @@ const locked = await albumLocked(env.DB, id);
           {(t.status === 'ready' || t.status === 'archived') && (
             <button class="btn sm" type="button" data-arch-track={t.id}>{t.status === 'archived' ? 'Unarchive' : 'Archive'}</button>
           )}
-          <button class="btn sm" type="button" data-del-track={t.id}>Delete</button>
+          {t.status !== 'ready' && t.status !== 'archived' && (
+            <button class="btn sm" type="button" data-del-track={t.id}>Delete</button>
+          )}
         </div>
         <div class="mut" style="width:100%" data-trk-msg={t.id}></div>
       </div>
