@@ -24,7 +24,7 @@ const latest = await latestTracks(env.DB, 5);
 </section>
 <section class="wrap" style="padding-top:8px">
   <h2 class="h" style="font-size:20px;color:var(--yellow);margin-bottom:16px">New releases</h2>
-  {latest.map((t) => <TrackRow track={t} albumTitle={t.album_title} />)}
+  {latest.map((t) => <TrackRow track={t} albumTitle={t.album_title} albumSlug={t.album_slug} />)}
   {latest.length === 0 && <p class="mut">Nothing released yet — check back soon.</p>}
 </section>
 <section class="wrap" id="systems" style="padding-top:40px">

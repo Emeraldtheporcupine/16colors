@@ -6,8 +6,9 @@ interface Props {
   track: Track;
   owned?: boolean;
   albumTitle?: string;
+  albumSlug?: string;
 }
-const { track, owned = false, albumTitle } = Astro.props;
+const { track, owned = false, albumTitle, albumSlug } = Astro.props;
 const label = `${pad2(track.track_no)} ${track.title}`;
 const sub = [albumTitle, fmtDuration(track.duration_s)].filter(Boolean).join(' Â· ');
 ---
@@ -21,5 +22,8 @@ const sub = [albumTitle, fmtDuration(track.duration_s)].filter(Boolean).join(' Â
         <a class="btn sm" href={`/api/download/${track.id}?format=mp3`}>MP3</a>
         <a class="btn sm y" href={`/api/download/${track.id}?format=flac`}>FLAC</a>
       </>
-    : <button class="btn" data-cart-add={`track:${track.id}`} data-price={cents(track.price_cents)}>{cents(track.price_cents)}</button>}
+    : <>
+        <button class="btn" data-cart-add={`track:${track.id}`} data-price={cents(track.price_cents)}>{cents(track.price_cents)}</button>
+        {albumSlug && <a class="btn" href={`/album/${albumSlug}`}>View Album</a>}
+      </>}
 </div>

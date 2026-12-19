@@ -54,10 +54,10 @@ export async function albumLocked(db: D1Database, albumId: number): Promise<bool
 }
 
 /** Newest purchasable tracks across the whole store, for the home page. */
-export async function latestTracks(db: D1Database, limit = 5): Promise<(Track & { album_title: string })[]> {
+export async function latestTracks(db: D1Database, limit = 5): Promise<(Track & { album_title: string; album_slug: string })[]> {
   const { results } = await db
     .prepare(
-      `SELECT t.*, a.title AS album_title
+      `SELECT t.*, a.title AS album_title, a.slug AS album_slug
        FROM tracks t
        JOIN albums a ON a.id = t.album_id
        JOIN systems s ON s.id = a.system_id
@@ -67,7 +67,7 @@ export async function latestTracks(db: D1Database, limit = 5): Promise<(Track & 
        LIMIT ?`
     )
     .bind(limit)
-    .all<Track & { album_title: string }>();
+    .all<Track & { album_title: string; album_slug: string }>();
   return results;
 }
 
