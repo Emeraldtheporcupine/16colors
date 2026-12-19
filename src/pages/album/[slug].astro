@@ -28,16 +28,18 @@ const ownsAlbum = tracks.length > 0 && tracks.every((t) => ownership.has(t.id));
       <p style="font-size:26px">{album.description}</p>
       <p><span class="chip">FLAC</span> <span class="chip">MP3</span></p>
       {ownsAlbum
-        ? <p class="price">You own this album — downloads are in your <a class="l" href="/library">Library</a>.</p>
-        : album.is_wip
-          ? <div style="border:4px solid var(--yellow);padding:16px 20px;background:rgba(255,213,65,.08)">
-              <b style="color:var(--yellow)">Work in progress</b>
-              <p class="mut" style="margin:8px 0 0">More songs are on the way. You can buy the tracks below now, or wait for the finished album to grab everything in one purchase.</p>
-            </div>
-          : <>
-              <button class="btn y" data-cart-add={`album:${album.id}`}>Add to cart {cents(album.price_cents)}</button>
-              <p class="mut" style="font-size:18px;margin-top:16px">Includes a <a class="l" href="/license">license for commercial use</a>.</p>
-            </>}
+        ? <p class="price">{album.kind === 'singles' ? 'You own every track' : 'You own this album'} — downloads are in your <a class="l" href="/library">Library</a>.</p>
+        : album.kind === 'singles'
+          ? null
+          : album.is_wip
+            ? <div style="border:4px solid var(--yellow);padding:16px 20px;background:rgba(255,213,65,.08)">
+                <b style="color:var(--yellow)">Work in progress</b>
+                <p class="mut" style="margin:8px 0 0">More songs are on the way. You can buy the tracks below now, or wait for the finished album to grab everything in one purchase.</p>
+              </div>
+            : <>
+                <button class="btn y" data-cart-add={`album:${album.id}`}>Add to cart {cents(album.price_cents)}</button>
+                <p class="mut" style="font-size:18px;margin-top:16px">Includes a <a class="l" href="/license">license for commercial use</a>.</p>
+              </>}
     </div>
   </div>
 

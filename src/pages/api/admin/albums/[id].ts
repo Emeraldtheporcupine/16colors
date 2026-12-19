@@ -11,7 +11,7 @@ const AlbumPatch = z.object({
   cover_key: z.string().nullable().optional(),
   is_published: z.boolean().optional(),
   is_wip: z.boolean().optional(),
-  kind: z.enum(['game', 'theme']).optional(),
+  kind: z.enum(['game', 'theme', 'singles']).optional(),
 });
 
 export const PUT: APIRoute = async ({ params, request, locals }) => {
@@ -33,10 +33,20 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
 
   const sets = fields.map(([k]) => `${k} = ?`).join(', ');
   const vals = fields.map(([, v]) => (typeof v === 'boolean' ? (v ? 1 : 0) : v));
-  await env.DB
-    .prepare(`UPDATE albums SET ${sets} WHERE id = ?`)
-    .bind(...vals, Number(params.id))
-    .run();
+  const stmts = [env.DB.prepare(`UPDATE albums SET ${sets} WHERE id = ?`).bind(...vals, Number(params.id))];
+  if (d.is_published !== undefined) {
+    // is_published arrives on every autosave, so stamp published_at only on
+    // the draft->published transition and clear it on unpublish.
+    stmts.push(
+      env.DB.prepare(
+        `UPDATE albums SET published_at = CASE
+           WHEN is_published = 1 THEN COALESCE(published_at, datetime('now'))
+           ELSE NULL END
+         WHERE id = ?`
+      ).bind(Number(params.id))
+    );
+  }
+  await env.DB.batch(stmts);
   return json({ ok: true });
 };
 

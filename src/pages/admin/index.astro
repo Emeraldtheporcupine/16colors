@@ -50,7 +50,7 @@ const { results: jobs } = await env.DB
       <div class="tr">
         <div class="n">
           {a.title}
-          <div class="mut">{a.system_name} · {cents(a.price_cents)} · {a.is_published ? (a.is_wip ? 'wip' : 'published') : 'draft'} · {a.track_count} track{a.track_count === 1 ? '' : 's'}</div>
+          <div class="mut">{a.system_name} · {cents(a.price_cents)} · {a.is_published ? (a.is_wip ? 'wip' : 'published') : 'draft'}{a.kind === 'singles' ? ' · singles' : ''} · {a.track_count} track{a.track_count === 1 ? '' : 's'}</div>
         </div>
         <a class="btn sm" href={`/admin/albums/${a.id}`}>Edit</a>
         <a class="l mut" href={`/album/${a.slug}`} target="_blank">view ↗</a>
@@ -77,6 +77,9 @@ const { results: jobs } = await env.DB
           <option value="wip">work in progress</option>
           <option value="live">published</option>
         </select>
+      </label>
+      <label class="f"><span>Singles — sold per-song, never as an album</span>
+        <input name="singles" type="checkbox" class="in" style="width:auto;align-self:start">
       </label>
       <div><button class="btn" type="submit">Create album</button></div>
     </form>
@@ -124,7 +127,7 @@ const { results: jobs } = await env.DB
         cover_class: String(fd.get('cover_class')),
         is_published: String(fd.get('status')) !== 'draft',
         is_wip: String(fd.get('status')) === 'wip',
-        kind: 'game',
+        kind: fd.get('singles') ? 'singles' : 'game',
       }),
     });
     const data = (await res.json()) as any;

@@ -17,7 +17,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   for (const it of parsed.data.items) {
     if (it.type === 'album') {
       const a = await db
-        .prepare('SELECT id, title, price_cents FROM albums WHERE id = ? AND is_published = 1')
+        .prepare("SELECT id, title, price_cents FROM albums WHERE id = ? AND is_published = 1 AND is_wip = 0 AND kind != 'singles'")
         .bind(it.id)
         .first<{ id: number; title: string; price_cents: number }>();
       if (a) {

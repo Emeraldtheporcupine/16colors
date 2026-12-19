@@ -34,6 +34,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       env.DB.prepare("UPDATE jobs SET status = 'done', updated_at = datetime('now') WHERE id = ?").bind(d.job_id),
       env.DB.prepare(
         `UPDATE tracks SET status = 'ready', error = NULL,
+           ready_at = datetime('now'),
            flac_key = 'flac/' || id || '.flac',
            mp3_key = 'mp3/' || id || '.mp3',
            preview_key = 'previews/' || id || '.mp3',

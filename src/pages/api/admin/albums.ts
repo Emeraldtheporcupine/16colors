@@ -12,7 +12,7 @@ const AlbumIn = z.object({
   cover_key: z.string().nullable().optional(),
   is_published: z.boolean().default(false),
   is_wip: z.boolean().default(false),
-  kind: z.enum(['game', 'theme']).default('game'),
+  kind: z.enum(['game', 'theme', 'singles']).default('game'),
 });
 
 export const POST: APIRoute = async ({ request, locals }) => {
@@ -28,10 +28,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const slug = await uniqueSlug(env.DB, 'albums', d.title);
     const res = await env.DB
       .prepare(
-        `INSERT INTO albums (system_id, slug, title, description, price_cents, cover_class, cover_key, is_published, is_wip, kind)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO albums (system_id, slug, title, description, price_cents, cover_class, cover_key, is_published, is_wip, kind, published_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 1 THEN datetime('now') ELSE NULL END)`
       )
-      .bind(d.system_id, slug, d.title, d.description, d.price_cents, d.cover_class, d.cover_key ?? null, d.is_published ? 1 : 0, d.is_wip ? 1 : 0, d.kind)
+      .bind(d.system_id, slug, d.title, d.description, d.price_cents, d.cover_class, d.cover_key ?? null, d.is_published ? 1 : 0, d.is_wip ? 1 : 0, d.kind, d.is_published ? 1 : 0)
       .run();
     return json({ id: Number(res.meta.last_row_id), slug }, 201);
   } catch (e) {

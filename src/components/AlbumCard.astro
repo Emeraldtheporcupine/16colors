@@ -10,7 +10,9 @@ const { album } = Astro.props;
   <Cover label={album.title.toUpperCase()} coverKey={album.cover_key} coverClass={album.cover_class} />
   <div class="h" style="font-size:14px">{album.title.toUpperCase()}</div>
   <div class="mut">{album.track_count ?? 0} songs</div>
-  {album.is_wip
-    ? <div style="margin-top:8px;color:var(--yellow)">work in progress</div>
-    : <div class="price" style="margin-top:8px">{cents(album.price_cents)} album</div>}
+  {album.kind === 'singles'
+    ? <div class="mut" style="margin-top:8px">singles</div>
+    : album.is_wip
+      ? <div style="margin-top:8px;color:var(--yellow)">work in progress</div>
+      : <div class="price" style="margin-top:8px">{cents(album.price_cents)} album</div>}
 </a>

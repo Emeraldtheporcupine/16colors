@@ -25,7 +25,7 @@ const locked = await albumLocked(env.DB, id);
 
   <section class="card" style="margin-bottom:32px">
     <h2 class="h" style="font-size:14px;color:var(--cyan);margin-bottom:16px">Edit album</h2>
-    <form id="album-edit" data-album-id={album.id} style="display:grid;gap:0 16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+    <form id="album-edit" data-album-id={album.id} data-kind={album.kind} style="display:grid;gap:0 16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
       <label class="f"><span>System</span>
         <select name="system_id" class="in" required>
           {systems.map((s) => <option value={s.id} selected={s.id === album.system_id}>{s.name}{s.is_archived ? ' (draft)' : ''}</option>)}
@@ -48,6 +48,9 @@ const locked = await albumLocked(env.DB, id);
               <option value="live" selected={!!album.is_published && !album.is_wip}>published</option>
             </select>
           </label>}
+      <label class="f"><span>Singles — a growing set, sold per-song only</span>
+        <input name="singles" type="checkbox" class="in" style="width:auto;align-self:start" checked={album.kind === 'singles'}>
+      </label>
       <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
         <input type="file" accept="image/*" style="display:none" id="cover-file">
         <button class="btn sm" type="button" id="cover-btn">{album.cover_key ? 'Replace cover' : 'Upload cover'}</button>
@@ -205,7 +208,9 @@ const locked = await albumLocked(env.DB, id);
   // --- album fields ---
   document.getElementById('album-edit')!.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const fd = new FormData(e.target as HTMLFormElement);
+    const form = e.target as HTMLFormElement;
+    const fd = new FormData(form);
+    const prevKind = form.dataset.kind || 'game';
     const res = await fetch(`/api/admin/albums/${albumId}`, {
       method: 'PUT', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -215,8 +220,10 @@ const locked = await albumLocked(env.DB, id);
         cover_class: String(fd.get('cover_class')),
         is_published: String(fd.get('status')) !== 'draft',
         is_wip: String(fd.get('status')) === 'wip',
+        kind: fd.get('singles') ? 'singles' : (prevKind === 'singles' ? 'game' : prevKind),
       }),
     });
+    if (res.ok) form.dataset.kind = fd.get('singles') ? 'singles' : (prevKind === 'singles' ? 'game' : prevKind);
     albumMsg.textContent = res.ok ? 'Saved.' : `Error: ${((await res.json()) as any).error}`;
   });
 

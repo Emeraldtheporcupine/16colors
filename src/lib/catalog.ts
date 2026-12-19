@@ -21,7 +21,8 @@ export async function listAlbums(db: D1Database, systemSlug?: string): Promise<A
            (SELECT COUNT(*) FROM tracks t WHERE t.album_id = a.id AND t.status = 'ready') AS track_count
     FROM albums a JOIN systems s ON s.id = a.system_id
     WHERE a.is_published = 1 AND s.is_archived = 0 ${systemSlug ? 'AND s.slug = ?' : ''}
-    ORDER BY a.created_at DESC`;
+    ORDER BY CASE WHEN a.kind = 'singles' THEN 1 ELSE 0 END,
+             COALESCE(a.published_at, a.created_at) DESC`;
   const stmt = db.prepare(sql);
   const { results } = await (systemSlug ? stmt.bind(systemSlug) : stmt).all<Album>();
   return results;
@@ -61,7 +62,8 @@ export async function latestTracks(db: D1Database, limit = 5): Promise<(Track & 
        JOIN albums a ON a.id = t.album_id
        JOIN systems s ON s.id = a.system_id
        WHERE t.status = 'ready' AND a.is_published = 1 AND s.is_archived = 0
-       ORDER BY t.created_at DESC
+       ORDER BY MAX(COALESCE(t.ready_at, t.created_at), COALESCE(a.published_at, a.created_at)) DESC,
+                t.album_id DESC, t.track_no
        LIMIT ?`
     )
     .bind(limit)

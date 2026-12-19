@@ -23,6 +23,7 @@ export interface Album {
   is_wip: number;
   kind: string;
   created_at: string;
+  published_at: string | null;
   track_count?: number;
   system_slug?: string;
   system_name?: string;
@@ -40,6 +41,7 @@ export interface Track {
   preview_key: string | null;
   status: 'pending' | 'processing' | 'ready' | 'failed';
   error: string | null;
+  ready_at?: string | null;
 }
 
 export interface User {

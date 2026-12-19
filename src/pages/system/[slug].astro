@@ -27,7 +27,7 @@ const albums = await listAlbums(env.DB, system.slug);
   </div>
 
   <div class="grid" id="album-grid">
-    {albums.map((a) => <div class="album-cell" data-title={a.title.toLowerCase()} data-price={a.price_cents} data-created={a.created_at}><AlbumCard album={a} /></div>)}
+    {albums.map((a) => <div class="album-cell" data-title={a.title.toLowerCase()} data-price={a.price_cents} data-created={a.published_at ?? a.created_at} data-kind={a.kind}><AlbumCard album={a} /></div>)}
   </div>
   {albums.length === 0 && <p class="mut">Nothing here yet — check back soon.</p>}
 </div>
@@ -42,6 +42,8 @@ const albums = await listAlbums(env.DB, system.slug);
       c.style.display = c.dataset.title!.includes(term) ? '' : 'none';
     }
     const sorted = cells().sort((a, b) => {
+      const singles = Number(a.dataset.kind === 'singles') - Number(b.dataset.kind === 'singles');
+      if (singles) return singles;
       if (o.value === 'az') return a.dataset.title!.localeCompare(b.dataset.title!);
       if (o.value === 'price') return Number(a.dataset.price) - Number(b.dataset.price);
       return b.dataset.created!.localeCompare(a.dataset.created!);
